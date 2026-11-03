@@ -19,10 +19,29 @@ export default function Layout() {
     };
   }, []);
 
+  const online = isFresh(device?.last_seen);
+
   return (
-    <div className="min-h-screen bg-background">
-      <TerminalHeader deviceOnline={isFresh(device?.last_seen)} />
-      <Outlet />
+    <div className="flex min-h-screen flex-col bg-background">
+      <TerminalHeader deviceOnline={online} />
+
+      <div className="flex-1">
+        <Outlet />
+      </div>
+
+      <footer className="mx-auto w-full max-w-[1240px] px-5 pb-5 sm:px-8">
+        <div className="flex items-center justify-between border border-border bg-card/70 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+          <span className="flex items-center gap-2 truncate">
+            <span className="text-primary">›</span>
+            <span>Ready</span>
+            <span className="text-border">|</span>
+            <span className={online ? "text-up" : "text-muted-foreground"}>
+              {online ? "Feed syncing" : "No device ping"}
+            </span>
+          </span>
+          <span className="num hidden shrink-0 sm:block">{device?.host || "172.20.2.1"}</span>
+        </div>
+      </footer>
     </div>
   );
 }

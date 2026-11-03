@@ -64,7 +64,7 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
                   <div className="num text-[13px] font-medium tracking-wide text-foreground">{q.symbol}</div>
                   <div className="mt-0.5 max-w-[150px] truncate text-[11px] text-muted-foreground">{q.name}</div>
                 </td>
-                <td className="px-2 py-3 text-right num text-[13px] text-foreground">{fmtPrice(q.price)}</td>
+                <td className="px-2 py-3 text-right num text-[13px] text-primary">{fmtPrice(q.price)}</td>
                 <td className={`hidden px-2 py-3 text-right num text-[12px] sm:table-cell ${up ? "text-up" : "text-down"}`}>
                   {fmtChange(q.change)}
                 </td>

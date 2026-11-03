@@ -37,7 +37,7 @@ export default function IndexStrip({ indices = [] }) {
             </div>
             <div className="mt-1.5 flex items-end justify-between gap-2">
               <div>
-                <div className="num text-[17px] leading-none text-foreground">{fmtPrice(idx.price)}</div>
+                <div className="num text-[17px] leading-none text-primary">{fmtPrice(idx.price)}</div>
                 <div className={`num mt-1 text-[11px] ${up ? "text-up" : "text-down"}`}>{fmtPct(idx.change_pct)}</div>
               </div>
               <Sparkline data={idx.spark} positive={up} width={58} height={22} />
