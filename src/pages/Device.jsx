@@ -131,6 +131,7 @@ export default function Device() {
     try {
       const res = await base44.functions.invoke("deviceFeed", { key: device.device_key });
       setPayload(JSON.stringify(res.data, null, 2));
+      setDevice({ ...device, last_seen: new Date().toISOString() });
     } catch (err) {
       setPayload("");
       setPreviewError("The feed did not answer. Publish the app, then test again.");
@@ -220,8 +221,8 @@ void loop() {
         <div className="mb-4 rounded-sm border border-down/30 bg-down/10 px-3.5 py-2 text-[12px] text-down">{error}</div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <section className="space-y-6">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <section className="min-w-0 space-y-6">
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
               <h2 className="label-xs">Feed endpoint</h2>
@@ -276,7 +277,7 @@ void loop() {
           </div>
         </section>
 
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <form onSubmit={saveSettings} className="rounded-md border border-border bg-card p-4">
             <h2 className="label-xs">Bridge settings</h2>
 

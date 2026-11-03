@@ -39,7 +39,7 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
                 <tr key={q.symbol} className="border-b border-border/60 bg-card last:border-b-0">
                   <td className="px-4 py-3">
                     <div className="num text-[13px] text-foreground">{q.symbol}</div>
-                    <div className="mt-0.5 text-[11px] text-down">No quote returned</div>
+                    <div className="mt-0.5 text-[11px] text-muted-foreground">Awaiting quote</div>
                   </td>
                   <td colSpan={6} className="px-2 py-3 text-right num text-[12px] text-muted-foreground">—</td>
                   <td className="pr-2">

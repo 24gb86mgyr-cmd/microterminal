@@ -15,7 +15,7 @@ export default function CodeBlock({ code, label = "Copy" }) {
   }
 
   return (
-    <div className="relative overflow-hidden rounded-sm border border-border bg-background/70">
+    <div className="relative min-w-0 max-w-full overflow-hidden rounded-sm border border-border bg-background/70">
       <button
         onClick={copy}
         aria-label={label}
