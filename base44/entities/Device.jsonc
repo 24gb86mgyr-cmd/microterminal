@@ -1,0 +1,80 @@
+{
+  "name": "Device",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Device label, e.g. Cardputer"
+    },
+    "host": {
+      "type": "string",
+      "default": "172.20.2.1",
+      "description": "Local web UI address the device serves on its own access point"
+    },
+    "refresh_seconds": {
+      "type": "number",
+      "default": 15,
+      "description": "How often the device should poll the feed"
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tickers pushed to the device, in display order"
+    },
+    "device_key": {
+      "type": "string",
+      "description": "Long random key the device sends with each poll"
+    },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Last successful poll from the hardware"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

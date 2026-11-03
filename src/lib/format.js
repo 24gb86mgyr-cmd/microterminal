@@ -1,0 +1,45 @@
+export function fmtPrice(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  return value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+export function fmtChange(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+}
+
+export function fmtPct(value) {
+  if (typeof value !== "number" || Number.isNaN(value)) return "—";
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+}
+
+export function fmtVolume(value) {
+  if (typeof value !== "number" || !value) return "—";
+  if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(0)}K`;
+  return String(value);
+}
+
+export function fmtTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+export function isFresh(lastSeen, seconds = 120) {
+  if (!lastSeen) return false;
+  const time = new Date(lastSeen).getTime();
+  if (Number.isNaN(time)) return false;
+  return Date.now() - time < seconds * 1000;
+}
+
+export function makeDeviceKey() {
+  const random = () => Math.random().toString(36).slice(2, 12);
+  try {
+    return (crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "")).slice(0, 40);
+  } catch {
+    return `${random()}${random()}${random()}${random()}`;
+  }
+}
