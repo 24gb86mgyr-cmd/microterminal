@@ -182,21 +182,34 @@ export default function Home() {
 
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-7 sm:px-8">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-[22px] font-medium tracking-tight">Market board</h1>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">
-            Live quotes · 15s refresh · last tick <span className="num">{fmtTime(updatedAt)}</span>
-          </p>
+      <div className="mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-heading text-[27px] leading-none tracking-tight text-foreground sm:text-[32px]">
+              Market board
+            </h1>
+            <p className="mt-2 font-body text-[12.5px] italic leading-snug text-muted-foreground">
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
+              {" · live every 15 seconds · last tick "}
+              <span className="num not-italic">{fmtTime(updatedAt)}</span>
+            </p>
+          </div>
+          <button
+            onClick={() => loadQuotes(watchlist?.symbols || [])}
+            disabled={syncing}
+            className="flex shrink-0 items-center gap-1.5 border border-border px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Syncing" : "Refresh"}
+          </button>
         </div>
-        <button
-          onClick={() => loadQuotes(watchlist?.symbols || [])}
-          disabled={syncing}
-          className="flex items-center gap-1.5 rounded-sm border border-border px-2.5 py-1.5 text-[10px] tracking-[0.12em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3 w-3 ${syncing ? "animate-spin" : ""}`} />
-          {syncing ? "SYNCING" : "REFRESH"}
-        </button>
+        <div className="mt-3 border-t-2 border-border" />
+        <div className="mt-[2px] border-t border-primary/25" />
       </div>
 
       {error && (
