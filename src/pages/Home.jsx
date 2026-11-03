@@ -233,24 +233,27 @@ export default function Home() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.7fr_1fr]">
         <section>
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="label-xs">
-              Watchlist · {watchlist?.name || "Core holdings"}
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+            <h2 className="title-hand flex items-baseline gap-2">
+              Watchlist
+              <span className="font-body text-[12px] text-muted-foreground">
+                {watchlist?.name || "Core holdings"}
+              </span>
             </h2>
             <form onSubmit={addSymbol} className="flex items-center gap-1.5">
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="ADD TICKER"
+                placeholder="Add ticker"
                 aria-label="Add ticker to watchlist"
-                className="num h-7 w-32 rounded-sm border border-border bg-card px-2 text-[11px] uppercase tracking-wide text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
+                className="num h-7 w-28 border border-border bg-card px-2 text-[11px] uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="flex h-7 items-center gap-1 rounded-sm border border-border px-2 text-[10px] tracking-[0.1em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+                className="flex h-7 items-center gap-1 border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
               >
-                <Plus className="h-3 w-3" /> ADD
+                <Plus className="h-3 w-3" /> Add
               </button>
             </form>
           </div>
@@ -264,12 +267,12 @@ export default function Home() {
 
         <aside className="space-y-6">
           <div>
-            <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="label-xs flex items-center gap-1.5">
-                <Bell className="h-3 w-3" /> Price alerts
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 className="title-hand flex items-center gap-1.5">
+                <Bell className="h-3 w-3 text-primary/80" /> Price alerts
               </h2>
-              <Link to="/alerts" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
-                MANAGE
+              <Link to="/alerts" className="text-[11px] text-muted-foreground hover:text-primary">
+                Manage
               </Link>
             </div>
             <div className="divide-y divide-border/70 overflow-hidden rounded-md border border-border bg-card">
@@ -292,13 +295,13 @@ export default function Home() {
                   </div>
                   <div className="text-right">
                     {a.triggered_at ? (
-                      <span className="rounded-sm bg-primary/15 px-1.5 py-0.5 text-[9px] tracking-[0.12em] text-primary">
-                        TRIGGERED
+                      <span className="border border-primary/40 px-1.5 py-0.5 text-[10px] text-primary">
+                        Triggered
                       </span>
                     ) : a.active ? (
-                      <span className="num text-[10px] text-muted-foreground">ARMED</span>
+                      <span className="text-[11px] text-muted-foreground">Armed</span>
                     ) : (
-                      <span className="num text-[10px] text-muted-foreground">OFF</span>
+                      <span className="text-[11px] text-muted-foreground">Off</span>
                     )}
                     {a.triggered_at && (
                       <div className="num mt-1 text-[10px] text-muted-foreground">{fmtTime(a.triggered_at)}</div>
@@ -310,19 +313,19 @@ export default function Home() {
           </div>
 
           <div className="overflow-hidden rounded-md border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
-              <h2 className="label-xs flex items-center gap-1.5">
-                <Cpu className="h-3 w-3" /> Device bridge
+            <div className="flex items-baseline justify-between border-b border-border px-3.5 py-2.5">
+              <h2 className="title-hand flex items-center gap-1.5">
+                <Cpu className="h-3 w-3 text-primary/80" /> Device bridge
               </h2>
-              <Link to="/device" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
-                CONFIGURE
+              <Link to="/device" className="text-[11px] text-muted-foreground hover:text-primary">
+                Configure
               </Link>
             </div>
             <div className="space-y-2.5 px-3.5 py-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">Status</span>
                 <span className={`num text-[11px] ${deviceOnline ? "text-up" : "text-muted-foreground"}`}>
-                  {deviceOnline ? "POLLING" : "SILENT"}
+                  {deviceOnline ? "Polling" : "Silent"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
@@ -346,14 +349,14 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-md border border-border bg-card px-3.5 py-3">
-              <div className="label-xs">Gainers</div>
+            <div className="border border-border bg-card px-3.5 py-3">
+              <div className="font-heading text-[13px] text-muted-foreground">Gainers</div>
               <div className="num mt-1 flex items-center gap-1 text-[16px] text-up">
                 <ArrowUpRight className="h-4 w-4" /> {gainers}
               </div>
             </div>
-            <div className="rounded-md border border-border bg-card px-3.5 py-3">
-              <div className="label-xs">Losers</div>
+            <div className="border border-border bg-card px-3.5 py-3">
+              <div className="font-heading text-[13px] text-muted-foreground">Losers</div>
               <div className="num mt-1 flex items-center gap-1 text-[16px] text-down">
                 <ArrowDownRight className="h-4 w-4" /> {losers}
               </div>

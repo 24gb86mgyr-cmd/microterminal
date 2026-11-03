@@ -22,13 +22,13 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-border bg-card/60">
-            <th className="px-4 py-2.5 text-left label-xs font-normal">Symbol</th>
-            <th className="px-2 py-2.5 text-right label-xs font-normal">Last</th>
-            <th className="hidden px-2 py-2.5 text-right label-xs font-normal sm:table-cell">Chg</th>
-            <th className="px-2 py-2.5 text-right label-xs font-normal">%</th>
-            <th className="hidden px-2 py-2.5 text-right label-xs font-normal lg:table-cell">Day range</th>
-            <th className="hidden px-2 py-2.5 text-right label-xs font-normal lg:table-cell">Vol</th>
-            <th className="hidden px-4 py-2.5 text-right label-xs font-normal sm:table-cell">Trend</th>
+            <th className="px-4 py-2.5 text-left font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">Symbol</th>
+            <th className="px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">Last</th>
+            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground sm:table-cell">Chg</th>
+            <th className="px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">%</th>
+            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground lg:table-cell">Day range</th>
+            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground lg:table-cell">Vol</th>
+            <th className="hidden px-4 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground sm:table-cell">Trend</th>
             <th className="w-8" />
           </tr>
         </thead>
