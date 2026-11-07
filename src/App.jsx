@@ -10,6 +10,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Home from '@/pages/Home';
 import Alerts from '@/pages/Alerts';
 import Device from '@/pages/Device';
+import Serial from '@/pages/Serial';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -54,6 +55,7 @@ const AuthenticatedApp = () => {
           <Route path="/" element={<Home />} />
           <Route path="/alerts" element={<Alerts />} />
           <Route path="/device" element={<Device />} />
+          <Route path="/serial" element={<Serial />} />
         </Route>
       </Route>
 

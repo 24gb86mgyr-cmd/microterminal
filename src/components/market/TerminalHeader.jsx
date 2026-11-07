@@ -15,6 +15,7 @@ const NAV = [
   { to: "/", label: "Market" },
   { to: "/alerts", label: "Alerts" },
   { to: "/device", label: "Device" },
+  { to: "/serial", label: "Serial" },
 ];
 
 function NavKeys({ className = "", compact = false }) {
