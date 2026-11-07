@@ -16,6 +16,7 @@ const NAV = [
   { to: "/alerts", label: "Alerts" },
   { to: "/device", label: "Device" },
   { to: "/serial", label: "Serial" },
+  { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },
 ];
 
 function NavKeys({ className = "", compact = false }) {
@@ -27,7 +28,7 @@ function NavKeys({ className = "", compact = false }) {
           to={item.to}
           end={item.to === "/"}
           className={({ isActive }) =>
-            `flex items-baseline gap-1.5 border px-2 py-1 font-mono text-[10px] tracking-[0.12em] transition-colors ${
+            `flex items-baseline ${compact ? "gap-1 px-1.5" : "gap-1.5 px-2"} border py-1 font-mono text-[10px] tracking-[0.12em] transition-colors ${
               isActive
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"
@@ -35,7 +36,7 @@ function NavKeys({ className = "", compact = false }) {
           }
         >
           <span className="text-[8px] opacity-70">F{i + 1}</span>
-          <span>{compact ? item.label.toUpperCase().slice(0, 6) : item.label.toUpperCase()}</span>
+          <span>{compact ? item.short || item.label.toUpperCase().slice(0, 6) : item.label.toUpperCase()}</span>
         </NavLink>
       ))}
     </nav>
@@ -87,7 +88,7 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
           </div>
         </div>
 
-        <NavKeys className="flex pb-2 sm:hidden" compact />
+        <NavKeys className="flex flex-wrap pb-2 sm:hidden" compact />
       </div>
     </header>
   );

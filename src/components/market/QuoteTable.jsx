@@ -1,5 +1,6 @@
 import React from "react";
 import { X } from "lucide-react";
+import { Link } from "react-router-dom";
 import Sparkline from "@/components/market/Sparkline";
 import { fmtPrice, fmtPct, fmtChange, fmtVolume } from "@/lib/format";
 
@@ -61,7 +62,12 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
             return (
               <tr key={q.symbol} className="group border-b border-border/60 bg-card transition-colors last:border-b-0 hover:bg-secondary">
                 <td className="px-4 py-3">
-                  <div className="num text-[13px] font-medium tracking-wide text-foreground">{q.symbol}</div>
+                  <Link
+                    to={`/fundamentals?symbol=${encodeURIComponent(q.symbol)}`}
+                    className="num text-[13px] font-medium tracking-wide text-foreground hover:text-primary hover:underline"
+                  >
+                    {q.symbol}
+                  </Link>
                   <div className="mt-0.5 max-w-[150px] truncate text-[11px] text-muted-foreground">{q.name}</div>
                 </td>
                 <td className="px-2 py-3 text-right num text-[13px] text-primary">{fmtPrice(q.price)}</td>
