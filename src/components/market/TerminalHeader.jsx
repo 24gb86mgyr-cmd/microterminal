@@ -17,6 +17,7 @@ const NAV = [
   { to: "/device", label: "Device" },
   { to: "/serial", label: "Serial" },
   { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },
+  { to: "/launcher", label: "Launcher", short: "LNCH" },
 ];
 
 function NavKeys({ className = "", compact = false }) {

@@ -31,6 +31,25 @@
       "type": "string",
       "format": "date-time",
       "description": "Last successful poll from the hardware"
+    },
+    "launcher_host": {
+      "type": "string",
+      "default": "172.20.10.2",
+      "description": "Launcher 3.0 web UI address, e.g. 172.20.10.2 or launcher.local"
+    },
+    "launcher_user": {
+      "type": "string",
+      "default": "admin",
+      "description": "Launcher web UI user name"
+    },
+    "launcher_pass": {
+      "type": "string",
+      "description": "Launcher web UI password used by the bridge script"
+    },
+    "launcher_path": {
+      "type": "string",
+      "default": "/tapline.txt",
+      "description": "File on the Launcher SD card that receives the quote text"
     }
   },
   "required": [

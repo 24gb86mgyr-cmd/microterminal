@@ -12,6 +12,7 @@ import Alerts from '@/pages/Alerts';
 import Device from '@/pages/Device';
 import Serial from '@/pages/Serial';
 import Fundamentals from '@/pages/Fundamentals';
+import Launcher from '@/pages/Launcher';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -58,6 +59,7 @@ const AuthenticatedApp = () => {
           <Route path="/device" element={<Device />} />
           <Route path="/serial" element={<Serial />} />
           <Route path="/fundamentals" element={<Fundamentals />} />
+          <Route path="/launcher" element={<Launcher />} />
         </Route>
       </Route>
 
