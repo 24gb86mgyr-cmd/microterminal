@@ -1,6 +1,7 @@
-// Builds the local bridge that carries the device feed onto a Launcher 3.0 SD card.
-// The browser cannot call the device directly (this page is HTTPS, the Launcher serves
-// plain HTTP on the LAN), so the script runs on the user's own machine instead.
+// Generates the local agent that sits between this dashboard and a Launcher 3.0.
+// The page cannot call the device itself (HTTPS page, plain-HTTP device on the LAN),
+// so the agent runs on the user's machine, holds the device session, and exposes a
+// small control API on loopback the browser is allowed to reach.
 
 function baseUrl(host) {
   const clean = String(host || "")
@@ -14,33 +15,38 @@ function py(value) {
   return String(value ?? "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-export function buildBridgeScript({ host, user, password, remotePath, feedUrl, interval }) {
+export function buildAgentScript({ host, user, password, port, remotePath, feedUrl, interval }) {
   const seconds = Math.min(3600, Math.max(10, Number(interval) || 30));
+  const agentPort = Math.min(65535, Math.max(1024, Number(port) || 8765));
   const path = String(remotePath || "").trim() || "/tapline.txt";
 
   return `#!/usr/bin/env python3
-# TAPELINE -> Launcher 3.0 bridge. Python 3, no extra packages.
-# Run it on a computer on the same Wi-Fi as the device:
-#   python3 tapline_bridge.py          loopt, pushing every ${seconds}s
-#   python3 tapline_bridge.py --once   one push, then exit
+# TAPELINE agent for Launcher 3.0 - Python 3, no extra packages.
+# Run it on a computer on the device Wi-Fi, then use the Launcher page:
+#   python3 tapline_agent.py
+# Keep the window open while you drive the device from the dashboard.
 
 import http.cookiejar
 import json
-import sys
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LAUNCHER = "${baseUrl(host)}"
 WEB_USER = "${py(user || "admin")}"
 WEB_PASS = "${py(password || "launcher")}"
+AGENT_PORT = ${agentPort}
 REMOTE_FILE = "${py(path)}"
 FEED_URL = "${py(feedUrl)}"
 INTERVAL = ${seconds}
 
 jar = http.cookiejar.CookieJar()
 device = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+lock = threading.Lock()
 
 
 def login():
@@ -49,19 +55,38 @@ def login():
         return res.status < 400
 
 
-def device_info():
-    with device.open(LAUNCHER + "/systeminfo", timeout=10) as res:
-        data = json.load(res)
-    sd = data.get("SD", {})
-    print("Launcher " + str(data.get("VERSION", "?")) + " | SD free " + str(sd.get("free", "?")))
-    for app in data.get("APPS", [])[:6]:
-        print("  app: " + str(app.get("name") or app.get("label")))
+def device_call(path, data=None):
+    """Calls the device, re-authenticating once if the session cookie expired."""
+    url = LAUNCHER + path
+    with lock:
+        try:
+            with device.open(url, data, timeout=20) as res:
+                return res.status, res.read().decode("utf-8", "replace")
+        except urllib.error.HTTPError as err:
+            text = err.read().decode("utf-8", "replace")
+            if err.code != 401:
+                return err.code, text
+        login()
+        with device.open(url, data, timeout=20) as res:
+            return res.status, res.read().decode("utf-8", "replace")
 
 
-def quotes():
-    req = urllib.request.Request(FEED_URL, headers={"User-Agent": "TAPELINE-bridge"})
-    with urllib.request.urlopen(req, timeout=15) as res:
-        return json.load(res).get("d", [])
+def device_apps():
+    status, body = device_call("/systeminfo")
+    if status >= 400:
+        raise RuntimeError(body.strip() or ("HTTP " + str(status)))
+    info = json.loads(body)
+    return {
+        "ok": True,
+        "version": info.get("VERSION"),
+        "sd": info.get("SD", {}),
+        "apps": info.get("APPS", []),
+    }
+
+
+def launch_app(label):
+    status, body = device_call("/bootapp?label=" + urllib.parse.quote(label))
+    return status < 400, body.strip()
 
 
 def render(rows):
@@ -74,41 +99,100 @@ def render(rows):
     return "\\n".join(lines) + "\\n"
 
 
-def push(text):
-    url = LAUNCHER + "/editfile?name=" + urllib.parse.quote(REMOTE_FILE)
-    req = urllib.request.Request(url, data=text.encode("utf-8"), method="POST")
-    with device.open(req, timeout=15) as res:
-        return res.read().decode("utf-8", "replace").strip()
-
-
-def main():
-    once = "--once" in sys.argv
-    try:
-        login()
-        device_info()
-    except Exception as err:
-        print("cannot reach the Launcher at " + LAUNCHER + ": " + str(err))
-        return 1
+def push_loop():
     while True:
         try:
-            rows = quotes()
-            if not rows:
-                print("feed returned no rows")
-            else:
-                print(datetime.now().strftime("%H:%M:%S") + " -> " + REMOTE_FILE + " " + push(render(rows)))
+            req = urllib.request.Request(FEED_URL, headers={"User-Agent": "TAPELINE-agent"})
+            with urllib.request.urlopen(req, timeout=20) as res:
+                rows = json.load(res).get("d", [])
+            status, body = device_call(
+                "/editfile?name=" + urllib.parse.quote(REMOTE_FILE),
+                data=render(rows).encode("utf-8"),
+            )
+            print("push", status, body[:40])
         except Exception as err:
-            print("push failed: " + str(err) + " - logging in again")
-            try:
-                login()
-            except Exception:
-                pass
-        if once:
-            return 0
+            print("push failed:", err)
         time.sleep(INTERVAL)
 
 
+class Handler(BaseHTTPRequestHandler):
+    def _cors(self):
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+
+    def _json(self, payload, status=200):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self._cors()
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        try:
+            if path == "/ping":
+                self._json({"ok": True, "launcher": LAUNCHER})
+            elif path == "/apps":
+                self._json(device_apps())
+            elif path == "/reboot":
+                status, body = device_call("/reboot")
+                self._json({"ok": status < 400, "message": body.strip()})
+            else:
+                self._json({"ok": False, "error": "unknown path"}, 404)
+        except Exception as err:
+            self._json({"ok": False, "error": str(err)}, 502)
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            payload = json.loads(self.rfile.read(length) or b"{}") if length else {}
+        except Exception:
+            payload = {}
+        try:
+            if path == "/launch":
+                label = str(payload.get("label") or "").strip()
+                if not label:
+                    return self._json({"ok": False, "error": "label required"}, 400)
+                ok, message = launch_app(label)
+                self._json({"ok": ok, "message": message}, 200 if ok else 502)
+            elif path == "/reboot":
+                status, body = device_call("/reboot")
+                self._json({"ok": status < 400, "message": body.strip()})
+            else:
+                self._json({"ok": False, "error": "unknown path"}, 404)
+        except Exception as err:
+            self._json({"ok": False, "error": str(err)}, 502)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    try:
+        login()
+        print("signed in to " + LAUNCHER)
+    except Exception as err:
+        print("Launcher not reachable yet: " + str(err))
+    if FEED_URL:
+        threading.Thread(target=push_loop, daemon=True).start()
+    server = ThreadingHTTPServer(("127.0.0.1", AGENT_PORT), Handler)
+    print("TAPELINE agent on http://127.0.0.1:" + str(AGENT_PORT) + "  ->  " + LAUNCHER)
+    print("Leave this running, then use the Launcher page in the dashboard.")
+    server.serve_forever()
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
 `;
 }
 
@@ -119,4 +203,9 @@ export function buildReadBack({ host, user, password, remotePath }) {
   -d "username=${user || "admin"}&password=${password || "launcher"}" \\
   ${url}/login -o /dev/null && \\
 curl -s -b /tmp/launcher.jar "${url}/editfile?name=${path}"`;
+}
+
+export function agentPort(agentUrl) {
+  const match = String(agentUrl || "").match(/:(\d{2,5})/);
+  return match ? Number(match[1]) : 8765;
 }

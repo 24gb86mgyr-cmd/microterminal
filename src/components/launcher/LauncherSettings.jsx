@@ -5,6 +5,7 @@ const FIELDS = [
   { key: "launcher_user", label: "Web UI user", hint: "admin" },
   { key: "launcher_pass", label: "Web UI password", hint: "launcher", type: "password" },
   { key: "launcher_path", label: "File on the SD card", hint: "/tapline.txt" },
+  { key: "launcher_agent", label: "Agent address", hint: "http://127.0.0.1:8765" },
 ];
 
 export default function LauncherSettings({ values, onChange, onSave, saving, message }) {

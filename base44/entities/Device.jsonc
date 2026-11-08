@@ -44,12 +44,17 @@
     },
     "launcher_pass": {
       "type": "string",
-      "description": "Launcher web UI password used by the bridge script"
+      "description": "Launcher web UI password used by the local agent"
     },
     "launcher_path": {
       "type": "string",
       "default": "/tapline.txt",
       "description": "File on the Launcher SD card that receives the quote text"
+    },
+    "launcher_agent": {
+      "type": "string",
+      "default": "http://127.0.0.1:8765",
+      "description": "Address of the local agent that relays dashboard actions to the Launcher"
     }
   },
   "required": [
