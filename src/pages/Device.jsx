@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
+import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
 import { Cpu, KeyRound, Plus, RefreshCw, X } from "lucide-react";
 
-const DEFAULT_SYMBOLS = ["NVDA", "AAPL", "MSFT", "TSLA", "AMZN", "AMD"];
+const DEFAULT_SYMBOLS = TAPE_SYMBOLS;
 
 export default function Device() {
   const [device, setDevice] = useState(null);
@@ -34,7 +35,7 @@ export default function Device() {
             name: "Cardputer",
             host: "172.20.2.1",
             refresh_seconds: 15,
-            symbols: watchlist?.symbols?.length ? watchlist.symbols : DEFAULT_SYMBOLS,
+            symbols: watchlist?.symbols?.length ? watchlist.symbols : DEFAULT_SYMBOLS.slice(0, 12),
             device_key: makeDeviceKey(),
           });
         }
@@ -138,55 +139,7 @@ export default function Device() {
     }
   }
 
-  const firmware = device
-    ? `#include <M5Cardputer.h>
-#include <WiFi.h>
-#include <HTTPClient.h>
-#include <ArduinoJson.h>
-
-const char* WIFI_SSID  = "your-network";
-const char* WIFI_PASS  = "your-password";
-const char* FEED_URL   = "${feedUrl}";
-const int   REFRESH_S  = ${device.refresh_seconds || 15};
-
-void drawQuotes(JsonArray rows) {
-  M5Cardputer.Display.fillScreen(TFT_BLACK);
-  M5Cardputer.Display.setCursor(0, 4);
-  M5Cardputer.Display.setTextSize(1);
-  for (JsonObject q : rows) {
-    const char* sym = q["s"] | "----";
-    float price = q["p"] | 0.0f;
-    float pct   = q["c"] | 0.0f;
-    M5Cardputer.Display.setTextColor(pct >= 0 ? TFT_GREEN : TFT_RED);
-    M5Cardputer.Display.printf("%-5s %8.2f %+5.2f%%\\n", sym, price, pct);
-  }
-}
-
-void setup() {
-  auto cfg = M5.config();
-  M5Cardputer.begin(cfg);
-  M5Cardputer.Display.setRotation(1);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-  while (WiFi.status() != WL_CONNECTED) { delay(200); }
-}
-
-void loop() {
-  M5Cardputer.update();
-  if (WiFi.status() == WL_CONNECTED) {
-    HTTPClient http;
-    http.begin(FEED_URL);
-    http.setTimeout(8000);
-    if (http.GET() == 200) {
-      StaticJsonDocument<4096> doc;
-      if (!deserializeJson(doc, http.getString())) {
-        drawQuotes(doc["d"].as<JsonArray>());
-      }
-    }
-    http.end();
-  }
-  delay(REFRESH_S * 1000L);
-}`
-    : "";
+  const firmware = device ? buildFirmware({ feedUrl, refreshSeconds: device.refresh_seconds || 15 }) : "";
 
   const curl = feedUrl ? `curl -s "${feedUrl}"` : "";
 
@@ -205,7 +158,7 @@ void loop() {
         <div>
           <h1 className="font-heading text-[22px] font-medium tracking-tight">Device bridge</h1>
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            The Cardputer polls one endpoint over WiFi and renders the rows on its own screen.
+            One polling endpoint for the hardware: quotes, market headlines, and any price alert that just crossed.
           </p>
         </div>
         <span
@@ -230,6 +183,20 @@ void loop() {
             </div>
             <div className="space-y-3 p-4">
               <CodeBlock code={feedUrl} label="Copy feed URL" />
+              <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground">
+                <span>
+                  <span className="text-primary">d</span> quotes
+                </span>
+                <span>
+                  <span className="text-primary">n</span> headlines
+                </span>
+                <span>
+                  <span className="text-primary">al</span> crossed alerts
+                </span>
+                <span>
+                  <span className="text-primary">?symbols=</span> override
+                </span>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={testFeed}
@@ -255,8 +222,9 @@ void loop() {
                 </div>
               )}
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                The device key is the only credential on the feed, so it returns quotes and nothing else. Keep the
-                URL out of screenshots. It works once the app is published.
+                The device key is the only credential on the feed. It returns the tape quotes, up to eight market
+                headlines, and one entry per armed alert whose level the price just crossed. Keep the URL out of
+                screenshots.
               </p>
             </div>
           </div>
@@ -269,9 +237,10 @@ void loop() {
             <div className="space-y-3 p-4">
               <CodeBlock code={firmware} label="Copy firmware" />
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Install M5Cardputer, ArduinoJson and the ESP32 board package, set your WiFi credentials, and the
-                board renders the same rows this page shows. The 172.20.2.1 address is the board's own web UI when
-                it runs as an access point — the feed itself is fetched over its normal WiFi connection.
+                Install M5Cardputer, ArduinoJson 7 and the ESP32 board package, set your WiFi credentials, and flash.
+                The tape pages through the symbols on its own, rotates the headline line, and banners a crossed alert.
+                The 172.20.2.1 address is the board's own web UI when it runs as an access point — the feed is fetched
+                over its normal WiFi connection.
               </p>
             </div>
           </div>
@@ -328,9 +297,17 @@ void loop() {
           <div className="rounded-md border border-border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="label-xs">Symbols on screen</h2>
-              <button onClick={useWatchlist} className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
-                USE WATCHLIST
-              </button>
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={() => updateSymbols(TAPE_SYMBOLS.slice(0, 12))}
+                  className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary"
+                >
+                  MACRO TAPE
+                </button>
+                <button onClick={useWatchlist} className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
+                  USE WATCHLIST
+                </button>
+              </div>
             </div>
 
             <div className="mt-3 flex flex-wrap gap-1.5">

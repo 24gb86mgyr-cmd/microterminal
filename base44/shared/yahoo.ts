@@ -11,6 +11,9 @@ export const INDEX_SYMBOLS = ["^GSPC", "^IXIC", "^DJI", "^RUT", "^VIX", "^TNX"];
 
 export const DEFAULT_SYMBOLS = ["NVDA", "AAPL", "MSFT", "TSLA", "AMZN", "AMD"];
 
+// The macro tape the hardware loops by default: index proxies, gold, crude, crypto.
+export const TAPE_SYMBOLS = ["SPY", "QQQ", "DIA", "GLD", "CL=F", "BTC-USD", "ETH-USD", "IWM"];
+
 const MAX_SYMBOLS = 24;
 
 export function normalizeSymbols(input) {
