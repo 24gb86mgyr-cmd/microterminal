@@ -17,23 +17,23 @@ export default function SerialControls({
       <button
         type="button"
         onClick={connected ? onDisconnect : () => onConnect(false)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 text-[12px] transition-colors ${
+        className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-[12px] transition-colors ${
           connected
             ? "border border-down/50 text-down hover:bg-down/10"
             : "border border-primary bg-primary text-primary-foreground hover:opacity-90"
         }`}
       >
-        {connected ? <Unplug className="h-3.5 w-3.5" /> : <Plug className="h-3.5 w-3.5" />}
-        {connected ? "Disconnect" : granted ? "Reconnect" : "Connect port"}
+        {connected ? <Unplug className="h-3.5 w-3.5 shrink-0" /> : <Plug className="h-3.5 w-3.5 shrink-0" />}
+        <span>{connected ? "Disconnect" : granted ? "Reconnect" : "Connect port"}</span>
       </button>
 
       <button
         type="button"
         onClick={() => onChangePort()}
         disabled={connected}
-        className="flex items-center gap-1.5 border border-border px-2.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap border border-border px-2.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
       >
-        <RefreshCw className="h-3 w-3" /> Change port
+        <RefreshCw className="h-3 w-3 shrink-0" /> Change port
       </button>
 
       <label className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
