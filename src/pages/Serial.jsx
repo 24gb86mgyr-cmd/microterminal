@@ -1,20 +1,66 @@
 import React, { useState } from "react";
-import { CornerDownLeft, Download, Eraser } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { CornerDownLeft, Download, Eraser, ListPlus } from "lucide-react";
 import useSerialPort from "@/hooks/useSerialPort";
 import SerialControls from "@/components/serial/SerialControls";
 import SerialLog from "@/components/serial/SerialLog";
 
+const QUICK = ["HELP", "PING", "TAPE"];
+
 export default function Serial() {
-  const { supported, connected, baud, setBaud, lines, error, connect, disconnect, send, clear } =
+  const { supported, connected, granted, baud, setBaud, lines, error, connect, disconnect, send, clear } =
     useSerialPort();
   const [command, setCommand] = useState("");
+  const [history, setHistory] = useState([]);
+  const [cursor, setCursor] = useState(-1);
+  const [pushError, setPushError] = useState("");
 
   async function submit(event) {
     event.preventDefault();
     const text = command.trim();
     if (!text) return;
     const ok = await send(text);
-    if (ok) setCommand("");
+    if (ok) {
+      setHistory((prev) => [...prev, text].slice(-40));
+      setCursor(-1);
+      setCommand("");
+    }
+  }
+
+  function recall(event) {
+    if (!history.length) return;
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const next = cursor < 0 ? history.length - 1 : Math.max(0, cursor - 1);
+      setCursor(next);
+      setCommand(history[next]);
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      if (cursor < 0) return;
+      const next = cursor + 1;
+      if (next >= history.length) {
+        setCursor(-1);
+        setCommand("");
+      } else {
+        setCursor(next);
+        setCommand(history[next]);
+      }
+    }
+  }
+
+  async function pushWatchlist() {
+    setPushError("");
+    try {
+      const page = await base44.entities.Watchlist.list({ sort: "created_date", limit: 1 });
+      const symbols = (page.items || [])[0]?.symbols || [];
+      if (!symbols.length) {
+        setPushError("No watchlist symbols to send yet.");
+        return;
+      }
+      await send(`SYMS ${symbols.slice(0, 12).join(",")}`);
+    } catch (err) {
+      setPushError("Could not read the watchlist.");
+    }
   }
 
   function saveLog() {
@@ -55,10 +101,12 @@ export default function Serial() {
 
       <SerialControls
         connected={connected}
+        granted={granted}
         baud={baud}
         onBaud={setBaud}
         onConnect={connect}
         onDisconnect={disconnect}
+        onChangePort={() => connect(true)}
       />
 
       <div className="mt-3">
@@ -69,6 +117,7 @@ export default function Serial() {
         <input
           value={command}
           onChange={(e) => setCommand(e.target.value)}
+          onKeyDown={recall}
           placeholder={connected ? "Type a command and press enter" : "Connect a port to send commands"}
           aria-label="Serial command"
           disabled={!connected}
@@ -98,10 +147,35 @@ export default function Serial() {
         </button>
       </form>
 
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className="label-xs mr-1">Commands</span>
+        {QUICK.map((text) => (
+          <button
+            key={text}
+            type="button"
+            disabled={!connected}
+            onClick={() => send(text)}
+            className="num border border-border px-2 py-1 text-[10px] tracking-[0.1em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+          >
+            {text}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={!connected}
+          onClick={pushWatchlist}
+          className="flex items-center gap-1.5 border border-border px-2 py-1 text-[10px] tracking-[0.1em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+        >
+          <ListPlus className="h-3 w-3" /> SYMS FROM WATCHLIST
+        </button>
+        {pushError && <span className="text-[11px] text-down">{pushError}</span>}
+      </div>
+
       <p className="mt-3 font-body text-[11.5px] italic text-muted-foreground">
-        The browser asks which port to open — pick the board's USB serial device. On Linux, grant
-        access first with <span className="num not-italic">sudo setfacl -m u:$USER:rw /dev/ttyACM0</span>.
-        Nothing is uploaded anywhere; the log stays in this tab.
+        The browser asks which port to open the first time — pick the board's USB serial device, then
+        Reconnect reuses it. On Linux, grant access first with{" "}
+        <span className="num not-italic">sudo setfacl -m u:$USER:rw /dev/ttyACM0</span>. Press ↑ to
+        recall a command. Nothing is uploaded anywhere; the log stays in this tab.
       </p>
     </main>
   );

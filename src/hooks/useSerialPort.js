@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const MAX_LINES = 500;
+const MAX_LINES = 800;
 
 export default function useSerialPort() {
   const supported = typeof navigator !== "undefined" && "serial" in navigator;
@@ -8,16 +8,25 @@ export default function useSerialPort() {
   const [baud, setBaud] = useState(115200);
   const [lines, setLines] = useState([]);
   const [error, setError] = useState("");
+  const [granted, setGranted] = useState(false);
 
   const portRef = useRef(null);
   const readerRef = useRef(null);
   const stopRef = useRef(false);
+  const connectedRef = useRef(false);
+  const baudRef = useRef(baud);
+  baudRef.current = baud;
 
   const append = useCallback((text) => {
     setLines((prev) => {
-      const next = [...prev, text];
+      const next = prev.concat(String(text));
       return next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next;
     });
+  }, []);
+
+  const updateConnected = useCallback((value) => {
+    connectedRef.current = value;
+    setConnected(value);
   }, []);
 
   const readLoop = useCallback(
@@ -42,29 +51,57 @@ export default function useSerialPort() {
           reader.releaseLock();
           readerRef.current = null;
         }
+        // A stream that ended without us asking means the board went away.
+        if (!stopRef.current) break;
       }
+      if (buffer.length) append(buffer);
     },
     [append]
   );
 
-  const connect = useCallback(async () => {
-    if (!supported) {
-      setError("This browser cannot open serial ports. Use Chrome or Edge on a desktop.");
-      return;
-    }
-    setError("");
-    try {
-      const port = await navigator.serial.requestPort();
-      await port.open({ baudRate: baud });
+  const openPort = useCallback(
+    async (port) => {
+      try {
+        await port.open({ baudRate: baudRef.current });
+      } catch (err) {
+        if (port.readable || port.writable) {
+          setError("That port is already open in another tab.");
+          return;
+        }
+        throw err;
+      }
       portRef.current = port;
       stopRef.current = false;
-      setConnected(true);
-      append(`[connected · ${baud} baud]`);
+      updateConnected(true);
+      setError("");
+      append(`[connected · ${baudRef.current} baud]`);
       readLoop(port);
-    } catch (err) {
-      if (err?.name !== "NotFoundError") setError(err.message || "Could not open the port.");
-    }
-  }, [supported, baud, append, readLoop]);
+    },
+    [append, readLoop, updateConnected]
+  );
+
+  const connect = useCallback(
+    async (forcePrompt = false) => {
+      if (!supported) {
+        setError("This browser cannot open serial ports. Use Chrome or Edge on a desktop.");
+        return;
+      }
+      setError("");
+      try {
+        let port = null;
+        if (!forcePrompt) {
+          const known = await navigator.serial.getPorts();
+          port = known && known.length ? known[0] : null;
+        }
+        if (!port) port = await navigator.serial.requestPort();
+        await openPort(port);
+        setGranted(true);
+      } catch (err) {
+        if (err?.name !== "NotFoundError") setError(err.message || "Could not open the port.");
+      }
+    },
+    [supported, openPort]
+  );
 
   const disconnect = useCallback(async () => {
     stopRef.current = true;
@@ -79,14 +116,14 @@ export default function useSerialPort() {
       /* port already closed */
     }
     portRef.current = null;
-    setConnected(false);
+    updateConnected(false);
     append("[disconnected]");
-  }, [append]);
+  }, [append, updateConnected]);
 
   const send = useCallback(
     async (text) => {
       const port = portRef.current;
-      if (!port?.writable) {
+      if (!connectedRef.current || !port?.writable) {
         setError("Nothing is connected.");
         return false;
       }
@@ -107,6 +144,42 @@ export default function useSerialPort() {
 
   const clear = useCallback(() => setLines([]), []);
 
+  // Reflect an unplug and try to get the port back when it returns.
+  useEffect(() => {
+    if (!supported) return;
+    let alive = true;
+
+    navigator.serial.getPorts().then((ports) => {
+      if (alive) setGranted(Boolean(ports && ports.length));
+    });
+
+    const onDisconnect = () => {
+      if (!connectedRef.current) return;
+      stopRef.current = true;
+      portRef.current = null;
+      updateConnected(false);
+      append("[port unplugged]");
+    };
+    const onConnect = async () => {
+      if (connectedRef.current || !alive) return;
+      const ports = await navigator.serial.getPorts();
+      if (!ports || !ports.length) return;
+      try {
+        await openPort(ports[0]);
+      } catch (err) {
+        setError(err.message || "Could not reopen the port.");
+      }
+    };
+
+    navigator.serial.addEventListener("disconnect", onDisconnect);
+    navigator.serial.addEventListener("connect", onConnect);
+    return () => {
+      alive = false;
+      navigator.serial.removeEventListener("disconnect", onDisconnect);
+      navigator.serial.removeEventListener("connect", onConnect);
+    };
+  }, [supported, append, openPort, updateConnected]);
+
   useEffect(
     () => () => {
       stopRef.current = true;
@@ -124,5 +197,17 @@ export default function useSerialPort() {
     []
   );
 
-  return { supported, connected, baud, setBaud, lines, error, connect, disconnect, send, clear };
+  return {
+    supported,
+    connected,
+    granted,
+    baud,
+    setBaud,
+    lines,
+    error,
+    connect,
+    disconnect,
+    send,
+    clear,
+  };
 }

@@ -1,14 +1,22 @@
 import React from "react";
-import { Plug, Unplug } from "lucide-react";
+import { Plug, RefreshCw, Unplug } from "lucide-react";
 
 const BAUDS = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
 
-export default function SerialControls({ connected, baud, onBaud, onConnect, onDisconnect }) {
+export default function SerialControls({
+  connected,
+  granted,
+  baud,
+  onBaud,
+  onConnect,
+  onDisconnect,
+  onChangePort,
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2 border border-border bg-card px-3 py-2.5">
       <button
         type="button"
-        onClick={connected ? onDisconnect : onConnect}
+        onClick={connected ? onDisconnect : () => onConnect(false)}
         className={`flex items-center gap-1.5 px-3 py-1.5 text-[12px] transition-colors ${
           connected
             ? "border border-down/50 text-down hover:bg-down/10"
@@ -16,7 +24,16 @@ export default function SerialControls({ connected, baud, onBaud, onConnect, onD
         }`}
       >
         {connected ? <Unplug className="h-3.5 w-3.5" /> : <Plug className="h-3.5 w-3.5" />}
-        {connected ? "Disconnect" : "Connect port"}
+        {connected ? "Disconnect" : granted ? "Reconnect" : "Connect port"}
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onChangePort()}
+        disabled={connected}
+        className="flex items-center gap-1.5 border border-border px-2.5 py-1.5 text-[11.5px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+      >
+        <RefreshCw className="h-3 w-3" /> Change port
       </button>
 
       <label className="flex items-center gap-2 text-[11.5px] text-muted-foreground">
@@ -37,7 +54,7 @@ export default function SerialControls({ connected, baud, onBaud, onConnect, onD
 
       <span className="ml-auto flex items-center gap-2 text-[11.5px] text-muted-foreground">
         <span className={`h-1.5 w-1.5 ${connected ? "bg-up" : "bg-muted-foreground/60"}`} />
-        {connected ? "Port open" : "No port"}
+        {connected ? "Port open" : granted ? "Port known" : "No port"}
       </span>
     </div>
   );

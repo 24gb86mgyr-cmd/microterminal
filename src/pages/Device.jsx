@@ -139,7 +139,9 @@ export default function Device() {
     }
   }
 
-  const firmware = device ? buildFirmware({ feedUrl, refreshSeconds: device.refresh_seconds || 15 }) : "";
+  const firmware = device
+    ? buildFirmware({ symbols: device.symbols, refreshSeconds: device.refresh_seconds || 15 })
+    : "";
 
   const curl = feedUrl ? `curl -s "${feedUrl}"` : "";
 
@@ -238,9 +240,9 @@ export default function Device() {
               <CodeBlock code={firmware} label="Copy firmware" />
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 Install M5Cardputer, ArduinoJson 7 and the ESP32 board package, set your WiFi credentials, and flash.
-                The tape pages through the symbols on its own, rotates the headline line, and banners a crossed alert.
-                The 172.20.2.1 address is the board's own web UI when it runs as an access point — the feed is fetched
-                over its normal WiFi connection.
+                The board pulls its own quotes from Yahoo over HTTPS — no key, no server — and pages the tape every
+                few seconds. It also takes commands over USB: open the Serial console for HELP, PING, TAPE, SYMS and
+                REFRESH.
               </p>
             </div>
           </div>
