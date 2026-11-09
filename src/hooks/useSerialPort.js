@@ -85,7 +85,9 @@ export default function useSerialPort() {
     async (forcePrompt = false) => {
       if (!supported || blocked) {
         setError(
-          "This page cannot reach USB serial. Open the app in its own tab in Chrome or Edge on a computer."
+          blocked
+            ? "The preview frame blocks USB serial — open this page in its own tab, then connect."
+            : "This browser cannot reach USB serial. Use Chrome or Edge on a computer."
         );
         return;
       }
@@ -102,9 +104,7 @@ export default function useSerialPort() {
       } catch (err) {
         if (err?.name === "SecurityError") {
           setBlocked(true);
-          setError(
-            "This page cannot reach USB serial. Open the app in its own tab in Chrome or Edge on a computer."
-          );
+          setError("The preview frame blocks USB serial — open this page in its own tab, then connect.");
         } else if (err?.name !== "NotFoundError") {
           setError(err.message || "Could not open the port.");
         }

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { CornerDownLeft, Download, Eraser, ListPlus } from "lucide-react";
+import { CornerDownLeft, Download, Eraser, ExternalLink, ListPlus } from "lucide-react";
 import useSerialPort from "@/hooks/useSerialPort";
 import SerialControls from "@/components/serial/SerialControls";
 import SerialLog from "@/components/serial/SerialLog";
@@ -75,6 +75,10 @@ export default function Serial() {
     }
   }
 
+  function openOwnTab() {
+    window.open(window.location.href, "_blank", "noopener,noreferrer");
+  }
+
   function saveLog() {
     const blob = new Blob([lines.join("\n")], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
@@ -107,8 +111,19 @@ export default function Serial() {
 
       {supported && blocked && (
         <div className="mb-4 border border-primary/40 bg-primary/10 px-3.5 py-2.5 text-[12.5px] text-foreground">
-          USB serial is blocked in this embedded preview frame. Open the published app in its own tab
-          in Chrome or Edge on a computer, then the console can reach the board.
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1">
+              This embedded preview frame blocks USB serial, so no port can open here. Open this page in
+              its own tab, then press <span className="not-italic">Connect port</span>.
+            </span>
+            <button
+              type="button"
+              onClick={openOwnTab}
+              className="flex shrink-0 items-center gap-1.5 border border-primary bg-primary px-2.5 py-1.5 text-[10px] font-medium tracking-[0.12em] text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              <ExternalLink className="h-3 w-3" /> OPEN IN NEW TAB
+            </button>
+          </div>
         </div>
       )}
 
@@ -191,8 +206,9 @@ export default function Serial() {
       </div>
 
       <p className="mt-3 font-body text-[11.5px] italic text-muted-foreground">
-        The browser asks which port to open the first time — pick the board's USB serial device, then
-        Reconnect reuses it. On Linux, grant access first with{" "}
+        The browser asks which port to open the first time — on macOS pick the{" "}
+        <span className="num not-italic">/dev/cu.usbmodem…</span> entry (it may read “USB JTAG/serial
+        debug unit”), then Reconnect reuses it. On Linux, grant access first with{" "}
         <span className="num not-italic">sudo setfacl -m u:$USER:rw /dev/ttyACM0</span>. Press ↑ to
         recall a command. Nothing is uploaded anywhere; the log stays in this tab.
       </p>
