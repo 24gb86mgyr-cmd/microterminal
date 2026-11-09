@@ -9,6 +9,7 @@ export default function useSerialPort() {
   const [lines, setLines] = useState([]);
   const [error, setError] = useState("");
   const [granted, setGranted] = useState(false);
+  const [blocked, setBlocked] = useState(false);
 
   const portRef = useRef(null);
   const readerRef = useRef(null);
@@ -82,8 +83,10 @@ export default function useSerialPort() {
 
   const connect = useCallback(
     async (forcePrompt = false) => {
-      if (!supported) {
-        setError("This browser cannot open serial ports. Use Chrome or Edge on a desktop.");
+      if (!supported || blocked) {
+        setError(
+          "This page cannot reach USB serial. Open the app in its own tab in Chrome or Edge on a computer."
+        );
         return;
       }
       setError("");
@@ -97,10 +100,17 @@ export default function useSerialPort() {
         await openPort(port);
         setGranted(true);
       } catch (err) {
-        if (err?.name !== "NotFoundError") setError(err.message || "Could not open the port.");
+        if (err?.name === "SecurityError") {
+          setBlocked(true);
+          setError(
+            "This page cannot reach USB serial. Open the app in its own tab in Chrome or Edge on a computer."
+          );
+        } else if (err?.name !== "NotFoundError") {
+          setError(err.message || "Could not open the port.");
+        }
       }
     },
-    [supported, openPort]
+    [supported, blocked, openPort]
   );
 
   const disconnect = useCallback(async () => {
@@ -149,9 +159,16 @@ export default function useSerialPort() {
     if (!supported) return;
     let alive = true;
 
-    navigator.serial.getPorts().then((ports) => {
-      if (alive) setGranted(Boolean(ports && ports.length));
-    });
+    // The preview runs in a frame without the serial permission, so this can
+    // reject with a SecurityError: report it instead of throwing.
+    navigator.serial
+      .getPorts()
+      .then((ports) => {
+        if (alive) setGranted(Boolean(ports && ports.length));
+      })
+      .catch((err) => {
+        if (alive && err?.name === "SecurityError") setBlocked(true);
+      });
 
     const onDisconnect = () => {
       if (!connectedRef.current) return;
@@ -162,21 +179,30 @@ export default function useSerialPort() {
     };
     const onConnect = async () => {
       if (connectedRef.current || !alive) return;
-      const ports = await navigator.serial.getPorts();
-      if (!ports || !ports.length) return;
       try {
+        const ports = await navigator.serial.getPorts();
+        if (!ports || !ports.length) return;
         await openPort(ports[0]);
       } catch (err) {
-        setError(err.message || "Could not reopen the port.");
+        if (err?.name === "SecurityError") setBlocked(true);
+        else setError(err.message || "Could not reopen the port.");
       }
     };
 
-    navigator.serial.addEventListener("disconnect", onDisconnect);
-    navigator.serial.addEventListener("connect", onConnect);
+    try {
+      navigator.serial.addEventListener("disconnect", onDisconnect);
+      navigator.serial.addEventListener("connect", onConnect);
+    } catch {
+      /* no event target in this frame */
+    }
     return () => {
       alive = false;
-      navigator.serial.removeEventListener("disconnect", onDisconnect);
-      navigator.serial.removeEventListener("connect", onConnect);
+      try {
+        navigator.serial.removeEventListener("disconnect", onDisconnect);
+        navigator.serial.removeEventListener("connect", onConnect);
+      } catch {
+        /* ignore */
+      }
     };
   }, [supported, append, openPort, updateConnected]);
 
@@ -200,6 +226,7 @@ export default function useSerialPort() {
   return {
     supported,
     connected,
+    blocked,
     granted,
     baud,
     setBaud,

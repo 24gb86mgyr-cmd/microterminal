@@ -8,8 +8,20 @@ import SerialLog from "@/components/serial/SerialLog";
 const QUICK = ["HELP", "PING", "TAPE"];
 
 export default function Serial() {
-  const { supported, connected, granted, baud, setBaud, lines, error, connect, disconnect, send, clear } =
-    useSerialPort();
+  const {
+    supported,
+    connected,
+    blocked,
+    granted,
+    baud,
+    setBaud,
+    lines,
+    error,
+    connect,
+    disconnect,
+    send,
+    clear,
+  } = useSerialPort();
   const [command, setCommand] = useState("");
   const [history, setHistory] = useState([]);
   const [cursor, setCursor] = useState(-1);
@@ -90,6 +102,13 @@ export default function Serial() {
         <div className="mb-4 border border-primary/40 bg-primary/10 px-3.5 py-2.5 text-[12.5px] text-foreground">
           This browser has no Web Serial support, so the console cannot open a port. Open the app in
           Chrome or Edge on a computer, then reload.
+        </div>
+      )}
+
+      {supported && blocked && (
+        <div className="mb-4 border border-primary/40 bg-primary/10 px-3.5 py-2.5 text-[12.5px] text-foreground">
+          USB serial is blocked in this embedded preview frame. Open the published app in its own tab
+          in Chrome or Edge on a computer, then the console can reach the board.
         </div>
       )}
 
