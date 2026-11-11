@@ -15,14 +15,14 @@ export function buildFirmware({ symbols = TAPE_SYMBOLS, refreshSeconds = 15 } = 
   const initializer = syms.map((s) => `"${s}"`).join(", ");
 
   return `// TAPELINE tape firmware - M5Cardputer (ESP32-S3)
-// Board package: ESP32 by Espressif. Libraries: M5Cardputer, ArduinoJson 7.
+// Board package: ESP32 by Espressif. Only library: M5Cardputer.
 // Quotes come straight from Yahoo Finance over HTTPS: no server, no API key.
 // Serial console at 115200: HELP, PING, TAPE, SYMS SPY,QQQ, REFRESH 30, RESET.
+// >>> Put your WiFi network and password in the two lines below <<<
 #include <M5Cardputer.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
-#include <ArduinoJson.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -78,6 +78,16 @@ void connectWifi() {
   }
 }
 
+// First number that follows a key in the JSON body, read without a JSON library.
+float jsonFloat(const String &body, const char *key) {
+  int at = body.indexOf(key);
+  if (at < 0) return 0.0f;
+  at += (int)strlen(key);
+  int len = (int)body.length();
+  while (at < len && (body[at] < '0' || body[at] > '9') && body[at] != '-') at++;
+  return body.substring(at).toFloat();
+}
+
 void fetchQuote(uint8_t idx) {
   if (idx >= symCount) return;
   if (WiFi.status() != WL_CONNECTED) {
@@ -110,26 +120,18 @@ void fetchQuote(uint8_t idx) {
     return;
   }
 
-  JsonDocument doc;
-  DeserializationError err = deserializeJson(doc, http.getString());
+  String body = http.getString();
   http.end();
-  if (err) {
-    Serial.print("[json] ");
-    Serial.println(err.c_str());
-    live = false;
-    return;
-  }
 
-  JsonObject meta = doc["chart"]["result"][0]["meta"];
-  float price = meta["regularMarketPrice"] | 0.0f;
+  float price = jsonFloat(body, "regularMarketPrice");
   if (price <= 0.0f) {
     Serial.print("[data] no price for ");
     Serial.println(syms[idx]);
     live = false;
     return;
   }
-  float prev = meta["chartPreviousClose"] | 0.0f;
-  if (prev <= 0.0f) prev = meta["previousClose"] | 0.0f;
+  float prev = jsonFloat(body, "chartPreviousClose");
+  if (prev <= 0.0f) prev = jsonFloat(body, "previousClose");
 
   rows[idx].price = price;
   rows[idx].pct = prev > 0.0f ? ((price - prev) / prev) * 100.0f : 0.0f;

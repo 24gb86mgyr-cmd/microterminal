@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
+import FastPath from "@/components/device/FastPath";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
 import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
 import { Cpu, KeyRound, Plus, RefreshCw, X } from "lucide-react";
@@ -236,10 +237,13 @@ export default function Device() {
               <h2 className="label-xs">Cardputer firmware</h2>
               <span className="num text-[10px] text-muted-foreground">ARDUINO C++</span>
             </div>
-            <div className="space-y-3 p-4">
-              <CodeBlock code={firmware} label="Copy firmware" />
+            <div className="space-y-4 p-4">
+              <FastPath firmware={firmware} />
+              <div>
+                <div className="label-xs mb-1.5">Sketch — edit the two WiFi lines</div>
+                <CodeBlock code={firmware} label="Copy firmware" />
+              </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Install M5Cardputer, ArduinoJson 7 and the ESP32 board package, set your WiFi credentials, and flash.
                 The board pulls its own quotes from Yahoo over HTTPS — no key, no server — and pages the tape every
                 few seconds. It also takes commands over USB: open the Serial console for HELP, PING, TAPE, SYMS and
                 REFRESH.
