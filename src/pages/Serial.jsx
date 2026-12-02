@@ -155,7 +155,7 @@ export default function Serial() {
           placeholder={connected ? "Type a command and press enter" : "Connect a port to send commands"}
           aria-label="Serial command"
           disabled={!connected}
-          className="num h-9 min-w-0 flex-1 border border-border bg-card px-2.5 text-[12px] text-foreground placeholder:font-body placeholder:text-[12px] placeholder:italic placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none disabled:opacity-50"
+          className="num h-9 w-full min-w-0 shrink-0 border border-border bg-card px-2.5 text-[12px] text-foreground placeholder:font-body placeholder:text-[12px] placeholder:italic placeholder:text-muted-foreground/70 focus:border-primary/60 focus:outline-none disabled:opacity-50 sm:w-auto sm:flex-1"
         />
         <button
           type="submit"
