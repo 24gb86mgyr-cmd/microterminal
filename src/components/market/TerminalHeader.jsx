@@ -56,9 +56,9 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
               {state.open && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-up opacity-60" />}
               <span className={`relative inline-flex h-2 w-2 rounded-full ${state.open ? "bg-up" : "bg-muted-foreground"}`} />
             </span>
-            <span className="font-heading text-[17px] tracking-[0.2em] text-primary phosphor">TAPELINE</span>
+            <span className="font-heading text-[17px] tracking-[0.18em] text-primary phosphor">NIGHT HERON</span>
             <span className="hidden text-[9px] uppercase tracking-[0.24em] text-muted-foreground lg:block">
-              NYC · micro terminal
+              ADV · market terminal
             </span>
           </NavLink>
 

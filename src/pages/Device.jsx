@@ -260,19 +260,19 @@ export default function Device() {
 
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <h2 className="label-xs">Simple sketch — single file, no toolchain</h2>
+              <h2 className="label-xs">Night Heron — single-file build</h2>
               <span className="num text-[10px] text-muted-foreground">ARDUINO C++</span>
             </div>
             <div className="space-y-4 p-4">
               <FastPath firmware={firmware} />
               <div>
                 <div className="label-xs mb-1.5">Sketch — edit the two WiFi lines</div>
-                <CodeBlock code={firmware} label="Copy firmware" filename="tapline.ino" />
+                <CodeBlock code={firmware} label="Copy firmware" filename="nightheron.ino" />
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                The board pulls its own quotes from Yahoo over HTTPS — no key, no server — and pages the tape every
-                few seconds. It also takes commands over USB: open the Serial console for HELP, PING, TAPE, SYMS and
-                REFRESH.
+                The board pulls its own quotes from Yahoo over HTTPS — no key, no server — with the three indices on
+                the top strip and your tape below. It also takes commands over USB: open the Serial console for HELP,
+                PING, TAPE, IDX, SYMS and REFRESH.
               </p>
             </div>
           </div>
@@ -378,7 +378,8 @@ export default function Device() {
               </button>
             </form>
             <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-              Up to 12 tickers — about the limit a 240×135 screen can show at a glance.
+              Up to 12 tickers — about the limit a 240×135 screen can show at a glance. S&amp;P 500, DJIA and
+              NASDAQ always sit on the top strip.
             </p>
           </div>
 

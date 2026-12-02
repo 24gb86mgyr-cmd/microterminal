@@ -1,4 +1,4 @@
-// Talks to the local TAPELINE agent (tapline_agent.py) that relays calls to the Launcher.
+// Talks to the local NIGHT HERON agent (nightheron_agent.py) that relays calls to the Launcher.
 
 const DEFAULT_AGENT = "http://127.0.0.1:8765";
 

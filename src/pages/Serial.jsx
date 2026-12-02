@@ -5,7 +5,7 @@ import useSerialPort from "@/hooks/useSerialPort";
 import SerialControls from "@/components/serial/SerialControls";
 import SerialLog from "@/components/serial/SerialLog";
 
-const QUICK = ["HELP", "PING", "TAPE"];
+const QUICK = ["HELP", "PING", "TAPE", "IDX"];
 
 export default function Serial() {
   const {

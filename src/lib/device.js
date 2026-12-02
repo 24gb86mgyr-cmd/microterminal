@@ -21,6 +21,6 @@ export async function ensureDevice() {
     launcher_host: "172.20.10.2",
     launcher_user: "admin",
     launcher_pass: "launcher",
-    launcher_path: "/tapline.txt",
+    launcher_path: "/nightheron.txt",
   });
 }

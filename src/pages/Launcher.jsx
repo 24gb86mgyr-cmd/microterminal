@@ -11,7 +11,7 @@ const FALLBACK = {
   launcher_host: "172.20.10.2",
   launcher_user: "admin",
   launcher_pass: "launcher",
-  launcher_path: "/tapline.txt",
+  launcher_path: "/nightheron.txt",
   launcher_agent: "http://127.0.0.1:8765",
 };
 
@@ -98,7 +98,7 @@ export default function Launcher() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tapline_agent.py";
+    link.download = "nightheron_agent.py";
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -148,16 +148,16 @@ export default function Launcher() {
               <CodeBlock code={script} label="Copy agent script" />
               <ol className="list-decimal space-y-1 pl-5 text-[11.5px] leading-relaxed text-muted-foreground">
                 <li>
-                  Save the file as <span className="num">tapline_agent.py</span> on a computer on the device&apos;s Wi-Fi.
+                  Save the file as <span className="num">nightheron_agent.py</span> on a computer on the device&apos;s Wi-Fi.
                 </li>
                 <li>
-                  Run <span className="num">python3 tapline_agent.py</span> and leave the window open.
+                  Run <span className="num">python3 nightheron_agent.py</span> and leave the window open.
                 </li>
                 <li>Come back to this page — the apps appear above and launch with one click.</li>
               </ol>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 The same process also keeps{" "}
-                <span className="num text-foreground">{form.launcher_path || "/tapline.txt"}</span> on the SD card
+                <span className="num text-foreground">{form.launcher_path || "/nightheron.txt"}</span> on the SD card
                 refreshed with the {device?.symbols?.length || 0} tickers from your Device bridge.
               </p>
             </div>

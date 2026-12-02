@@ -1,9 +1,10 @@
-// Firmware sketch for the Device page: a complete M5Cardputer program that pulls
-// quotes straight from Yahoo Finance over HTTPS. No server, no API key, so the
-// tape keeps running even when the dashboard's backend is unavailable.
-// It also takes commands over USB serial, so the Serial console can retune it.
+// Single-file NIGHT HERON firmware for the M5Cardputer: the three index quotes
+// from Night Heron ADV's MARKET instrument on top, the watchlist tape below.
+// Quotes come straight from Yahoo Finance over HTTPS. No server, no API key.
+// Board package: ESP32 by Espressif. Only library: M5Cardputer.
 
 export const TAPE_SYMBOLS = ["SPY", "QQQ", "DIA", "GLD", "CL=F", "BTC-USD", "ETH-USD", "IWM"];
+export const INDEX_SYMBOLS = ["^GSPC", "^DJI", "^IXIC"];
 
 export function buildFirmware({ symbols = TAPE_SYMBOLS, refreshSeconds = 15 } = {}) {
   const list = (Array.isArray(symbols) && symbols.length ? symbols : TAPE_SYMBOLS)
@@ -14,10 +15,12 @@ export function buildFirmware({ symbols = TAPE_SYMBOLS, refreshSeconds = 15 } = 
   const seconds = Math.min(3600, Math.max(10, Number(refreshSeconds) || 15));
   const initializer = syms.map((s) => `"${s}"`).join(", ");
 
-  return `// TAPELINE tape firmware - M5Cardputer (ESP32-S3)
+  return `// NIGHT HERON - single-file firmware for the M5Cardputer (ESP32-S3)
+// Merged build: the three index quotes of Night Heron ADV's MARKET instrument
+// (S&P 500, DJIA, NASDAQ) across the top, the watchlist tape below.
 // Board package: ESP32 by Espressif. Only library: M5Cardputer.
 // Quotes come straight from Yahoo Finance over HTTPS: no server, no API key.
-// Serial console at 115200: HELP, PING, TAPE, SYMS SPY,QQQ, REFRESH 30, RESET.
+// Serial console at 115200: HELP, PING, TAPE, IDX, SYMS SPY,QQQ, REFRESH 30, RESET.
 // >>> Put your WiFi network and password in the two lines below <<<
 #include <M5Cardputer.h>
 #include <WiFi.h>
@@ -36,9 +39,13 @@ const uint8_t MAX_Q = 12;
 String syms[MAX_Q] = {${initializer}};
 uint8_t symCount = ${syms.length};
 
+// The three indices Night Heron ADV's MARKET instrument tracks.
+const char *INDEX_NAMES[3] = {"S&P", "DJI", "NDQ"};
+const char *INDEX_SYMS[3] = {"^GSPC", "^DJI", "^IXIC"};
+
 const uint32_t REFRESH_MS = ${seconds * 1000}UL;  // time between two polls of the same symbol
 const uint32_t PAGE_MS = 4000;                    // hold each page of rows
-const uint8_t ROWS = 6;                           // rows that fit a 240x135 panel
+const uint8_t ROWS = 6;                           // tape rows that fit under the index strip
 
 struct Row {
   float price;
@@ -47,8 +54,11 @@ struct Row {
 };
 
 Row rows[MAX_Q];
+Row idx[3];
 uint8_t page = 0;
 uint8_t nextSym = 0;
+uint8_t nextIndex = 0;
+bool tapeTurn = false;      // alternate index polls and tape polls
 uint32_t lastTick = 0;
 uint32_t lastPage = 0;
 uint32_t lastUpdate = 0;
@@ -61,6 +71,16 @@ String urlFor(const String &sym) {
   String s = sym;
   s.replace("^", "%5E");
   return String(QUOTE_PATH) + s + QUOTE_QUERY;
+}
+
+// First number that follows a key in the JSON body, read without a JSON library.
+float jsonFloat(const String &body, const char *key) {
+  int at = body.indexOf(key);
+  if (at < 0) return 0.0f;
+  at += (int)strlen(key);
+  int len = (int)body.length();
+  while (at < len && (body[at] < '0' || body[at] > '9') && body[at] != '-') at++;
+  return body.substring(at).toFloat();
 }
 
 void connectWifi() {
@@ -78,21 +98,10 @@ void connectWifi() {
   }
 }
 
-// First number that follows a key in the JSON body, read without a JSON library.
-float jsonFloat(const String &body, const char *key) {
-  int at = body.indexOf(key);
-  if (at < 0) return 0.0f;
-  at += (int)strlen(key);
-  int len = (int)body.length();
-  while (at < len && (body[at] < '0' || body[at] > '9') && body[at] != '-') at++;
-  return body.substring(at).toFloat();
-}
-
-void fetchQuote(uint8_t idx) {
-  if (idx >= symCount) return;
+bool fetchInto(const String &sym, Row &row) {
   if (WiFi.status() != WL_CONNECTED) {
     connectWifi();
-    if (WiFi.status() != WL_CONNECTED) { live = false; return; }
+    if (WiFi.status() != WL_CONNECTED) { live = false; return false; }
   }
 
   WiFiClientSecure client;
@@ -101,23 +110,20 @@ void fetchQuote(uint8_t idx) {
   HTTPClient http;
   http.setConnectTimeout(5000);
   http.setTimeout(7000);
-  String url = urlFor(syms[idx]);
+  String url = urlFor(sym);
   if (!http.begin(client, url)) {
     Serial.print("[http] could not start for ");
-    Serial.println(syms[idx]);
+    Serial.println(sym);
     live = false;
-    return;
+    return false;
   }
-  http.addHeader("User-Agent", "Mozilla/5.0 (Tapline ESP32)");
+  http.addHeader("User-Agent", "Mozilla/5.0 (NightHeron ESP32)");
   int code = http.GET();
   if (code != 200) {
     http.end();
-    Serial.print("[http] ");
-    Serial.print(syms[idx]);
-    Serial.print(" -> ");
-    Serial.println(code);
+    Serial.printf("[http] %s -> %d\\n", sym.c_str(), code);
     live = false;
-    return;
+    return false;
   }
 
   String body = http.getString();
@@ -125,21 +131,21 @@ void fetchQuote(uint8_t idx) {
 
   float price = jsonFloat(body, "regularMarketPrice");
   if (price <= 0.0f) {
-    Serial.print("[data] no price for ");
-    Serial.println(syms[idx]);
+    Serial.printf("[data] no price for %s\\n", sym.c_str());
     live = false;
-    return;
+    return false;
   }
   float prev = jsonFloat(body, "chartPreviousClose");
   if (prev <= 0.0f) prev = jsonFloat(body, "previousClose");
 
-  rows[idx].price = price;
-  rows[idx].pct = prev > 0.0f ? ((price - prev) / prev) * 100.0f : 0.0f;
-  rows[idx].ok = true;
+  row.price = price;
+  row.pct = prev > 0.0f ? ((price - prev) / prev) * 100.0f : 0.0f;
+  row.ok = true;
   lastUpdate = millis();
   live = true;
 
-  Serial.printf("Q %s %.2f %+.2f%%\\n", syms[idx].c_str(), rows[idx].price, rows[idx].pct);
+  Serial.printf("Q %s %.2f %+.2f%%\\n", sym.c_str(), row.price, row.pct);
+  return true;
 }
 
 void draw() {
@@ -150,8 +156,8 @@ void draw() {
   uint32_t age = lastUpdate ? (millis() - lastUpdate) / 1000 : 0;
   d.setCursor(2, 3);
   d.setTextColor(live ? TFT_ORANGE : TFT_DARKGREY);
-  d.print(live ? "TAPELINE LIVE" : "TAPELINE RETRY");
-  d.setCursor(110, 3);
+  d.print(live ? "NIGHT HERON" : "NIGHT HERON RETRY");
+  d.setCursor(92, 3);
   d.setTextColor(TFT_DARKGREY);
   d.printf("${seconds}s %lus", (unsigned long)age);
 
@@ -161,20 +167,37 @@ void draw() {
   d.printf("%u/%u", (unsigned)(page + 1), (unsigned)pages);
   d.drawFastHLine(0, 14, d.width(), TFT_DARKGREY);
 
-  int y = 17;
+  // Index strip: S&P 500, DJIA, NASDAQ.
+  for (uint8_t i = 0; i < 3; i++) {
+    int x = 2 + i * 78;
+    d.setCursor(x, 17);
+    d.setTextColor(TFT_LIGHTGREY);
+    d.print(INDEX_NAMES[i]);
+    d.setCursor(x + 25, 17);
+    if (idx[i].ok) {
+      d.setTextColor(idx[i].pct >= 0 ? TFT_GREEN : TFT_RED);
+      d.printf("%+5.2f%%", idx[i].pct);
+    } else {
+      d.setTextColor(TFT_DARKGREY);
+      d.print("  --");
+    }
+  }
+  d.drawFastHLine(0, 28, d.width(), TFT_DARKGREY);
+
+  int y = 32;
   for (uint8_t i = 0; i < ROWS; i++) {
-    uint8_t idx = page * ROWS + i;
-    if (idx >= symCount) break;
+    uint8_t at = page * ROWS + i;
+    if (at >= symCount) break;
     d.setCursor(2, y);
     d.setTextColor(TFT_LIGHTGREY);
-    d.print(syms[idx]);
+    d.print(syms[at]);
     d.setCursor(62, y);
-    if (rows[idx].ok) {
+    if (rows[at].ok) {
       d.setTextColor(TFT_WHITE);
-      d.printf("%9.2f", rows[idx].price);
+      d.printf("%9.2f", rows[at].price);
       d.setCursor(150, y);
-      d.setTextColor(rows[idx].pct >= 0 ? TFT_GREEN : TFT_RED);
-      d.printf("%+6.2f%%", rows[idx].pct);
+      d.setTextColor(rows[at].pct >= 0 ? TFT_GREEN : TFT_RED);
+      d.printf("%+6.2f%%", rows[at].pct);
     } else {
       d.setTextColor(TFT_DARKGREY);
       d.print("     --");
@@ -201,6 +224,16 @@ void printTape() {
       Serial.printf("T %s %.2f %+.2f%%\\n", syms[i].c_str(), rows[i].price, rows[i].pct);
     } else {
       Serial.printf("T %s -- --\\n", syms[i].c_str());
+    }
+  }
+}
+
+void printIdx() {
+  for (uint8_t i = 0; i < 3; i++) {
+    if (idx[i].ok) {
+      Serial.printf("I %s %.2f %+.2f%%\\n", INDEX_SYMS[i], idx[i].price, idx[i].pct);
+    } else {
+      Serial.printf("I %s -- --\\n", INDEX_SYMS[i]);
     }
   }
 }
@@ -233,7 +266,7 @@ void setSymbols(String csv) {
   nextSym = 0;
   page = 0;
   applyTick();
-  Serial.printf("[tape] %u symbols set\\n", (unsigned)symCount);
+  Serial.printf("[nightheron] %u symbols set\\n", (unsigned)symCount);
   lastTick = millis() - tickMs;
   draw();
 }
@@ -247,11 +280,13 @@ void handleCommand(String line) {
   if (upper == "PING") {
     Serial.println("PONG");
   } else if (upper == "HELP") {
-    Serial.println("[tapline] HELP | PING | TAPE | SYMS SPY,QQQ | REFRESH 30 | RESET");
+    Serial.println("[nightheron] HELP | PING | TAPE | IDX | SYMS SPY,QQQ | REFRESH 30 | RESET");
   } else if (upper == "TAPE") {
     printTape();
+  } else if (upper == "IDX") {
+    printIdx();
   } else if (upper == "RESET") {
-    Serial.println("[tapline] restarting");
+    Serial.println("[nightheron] restarting");
     delay(120);
     ESP.restart();
   } else if (upper.startsWith("SYMS")) {
@@ -262,7 +297,7 @@ void handleCommand(String line) {
       Serial.println("ERR REFRESH takes 10-3600 seconds");
     } else {
       applyTick();
-      Serial.printf("[tapline] refresh %lus per symbol\\n", (unsigned long)secs);
+      Serial.printf("[nightheron] refresh %lus per symbol\\n", (unsigned long)secs);
     }
   } else {
     Serial.print("ERR unknown command: ");
@@ -291,18 +326,26 @@ void setup() {
   M5Cardputer.Display.setRotation(1);
   M5Cardputer.Display.setBrightness(80);
   Serial.println();
-  Serial.println("[tapline] TAPELINE firmware ready");
-  Serial.println("[tapline] type HELP for commands");
+  Serial.println("[nightheron] NIGHT HERON firmware ready");
+  Serial.println("[nightheron] type HELP for commands");
 
   for (uint8_t i = 0; i < MAX_Q; i++) {
     rows[i].ok = false;
     rows[i].price = 0;
     rows[i].pct = 0;
   }
+  for (uint8_t i = 0; i < 3; i++) {
+    idx[i].ok = false;
+    idx[i].price = 0;
+    idx[i].pct = 0;
+  }
   applyTick();
   connectWifi();
-  fetchQuote(0);
+  fetchInto(INDEX_SYMS[0], idx[0]);
+  nextIndex = 1;
+  fetchInto(syms[0], rows[0]);
   nextSym = (nextSym + 1) % symCount;
+  tapeTurn = true;
   draw();
   lastTick = lastPage = millis();
 }
@@ -315,8 +358,14 @@ void loop() {
 
   if (now - lastTick >= tickMs) {
     lastTick = now;
-    fetchQuote(nextSym);
-    nextSym = (uint8_t)((nextSym + 1) % symCount);
+    if (tapeTurn) {
+      fetchInto(syms[nextSym], rows[nextSym]);
+      nextSym = (uint8_t)((nextSym + 1) % symCount);
+    } else {
+      fetchInto(INDEX_SYMS[nextIndex], idx[nextIndex]);
+      nextIndex = (uint8_t)((nextIndex + 1) % 3);
+    }
+    tapeTurn = !tapeTurn;
     draw();
   }
 

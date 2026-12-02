@@ -6,7 +6,9 @@ export default function NightHeronPanel() {
     <div className="space-y-3">
       <p className="text-[11.5px] leading-relaxed text-muted-foreground">
         Carousel instrument UI on the Cardputer: nine slots, MARKET wired to live index quotes, the rest left
-        blank until their hardware exists. Source lives on your machine — this page is the runbook.
+        blank until their hardware exists. Source lives on your machine — this page is the runbook. The
+        single-file build below carries the same three indices over your watchlist tape, if you would rather skip
+        PlatformIO.
       </p>
 
       <div className="border-l-2 border-primary/50 bg-primary/5 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">

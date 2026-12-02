@@ -18,12 +18,12 @@ function py(value) {
 export function buildAgentScript({ host, user, password, port, remotePath, feedUrl, interval }) {
   const seconds = Math.min(3600, Math.max(10, Number(interval) || 30));
   const agentPort = Math.min(65535, Math.max(1024, Number(port) || 8765));
-  const path = String(remotePath || "").trim() || "/tapline.txt";
+  const path = String(remotePath || "").trim() || "/nightheron.txt";
 
   return `#!/usr/bin/env python3
-# TAPELINE agent for Launcher 3.0 - Python 3, no extra packages.
+# NIGHT HERON agent for Launcher 3.0 - Python 3, no extra packages.
 # Run it on a computer on the device Wi-Fi, then use the Launcher page:
-#   python3 tapline_agent.py
+#   python3 nightheron_agent.py
 # Keep the window open while you drive the device from the dashboard.
 
 import http.cookiejar
@@ -91,7 +91,7 @@ def launch_app(label):
 
 def render(rows):
     stamp = datetime.now().strftime("%H:%M")
-    lines = ["TAPELINE  " + stamp, "--------------------"]
+    lines = ["NIGHT HERON  " + stamp, "--------------------"]
     for row in rows:
         lines.append("%-6s %8.2f %+7.2f%%" % (
             row.get("s", "----"), float(row.get("p") or 0), float(row.get("c") or 0)
@@ -102,7 +102,7 @@ def render(rows):
 def push_loop():
     while True:
         try:
-            req = urllib.request.Request(FEED_URL, headers={"User-Agent": "TAPELINE-agent"})
+            req = urllib.request.Request(FEED_URL, headers={"User-Agent": "NIGHT HERON-agent"})
             with urllib.request.urlopen(req, timeout=20) as res:
                 rows = json.load(res).get("d", [])
             status, body = device_call(
@@ -186,7 +186,7 @@ def main():
     if FEED_URL:
         threading.Thread(target=push_loop, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", AGENT_PORT), Handler)
-    print("TAPELINE agent on http://127.0.0.1:" + str(AGENT_PORT) + "  ->  " + LAUNCHER)
+    print("NIGHT HERON agent on http://127.0.0.1:" + str(AGENT_PORT) + "  ->  " + LAUNCHER)
     print("Leave this running, then use the Launcher page in the dashboard.")
     server.serve_forever()
 
@@ -198,7 +198,7 @@ if __name__ == "__main__":
 
 export function buildReadBack({ host, user, password, remotePath }) {
   const url = baseUrl(host);
-  const path = String(remotePath || "").trim() || "/tapline.txt";
+  const path = String(remotePath || "").trim() || "/nightheron.txt";
   return `curl -s -c /tmp/launcher.jar \\
   -d "username=${user || "admin"}&password=${password || "launcher"}" \\
   ${url}/login -o /dev/null && \\

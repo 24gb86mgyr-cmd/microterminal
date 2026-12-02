@@ -4,7 +4,7 @@ const FIELDS = [
   { key: "launcher_host", label: "Launcher address", hint: "172.20.10.2" },
   { key: "launcher_user", label: "Web UI user", hint: "admin" },
   { key: "launcher_pass", label: "Web UI password", hint: "launcher", type: "password" },
-  { key: "launcher_path", label: "File on the SD card", hint: "/tapline.txt" },
+  { key: "launcher_path", label: "File on the SD card", hint: "/nightheron.txt" },
   { key: "launcher_agent", label: "Agent address", hint: "http://127.0.0.1:8765" },
 ];
 
