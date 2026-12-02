@@ -23,7 +23,7 @@ export default function FastPath({ firmware }) {
           Serial console for commands.
         </li>
       </ol>
-      <CodeBlock code={script} label="Copy flash script" />
+      <CodeBlock code={script} label="Copy flash script" filename="flash.sh" />
     </div>
   );
 }

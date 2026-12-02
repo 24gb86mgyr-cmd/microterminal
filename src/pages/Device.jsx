@@ -241,7 +241,7 @@ export default function Device() {
               <FastPath firmware={firmware} />
               <div>
                 <div className="label-xs mb-1.5">Sketch — edit the two WiFi lines</div>
-                <CodeBlock code={firmware} label="Copy firmware" />
+                <CodeBlock code={firmware} label="Copy firmware" filename="tapline.ino" />
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
                 The board pulls its own quotes from Yahoo over HTTPS — no key, no server — and pages the tape every
