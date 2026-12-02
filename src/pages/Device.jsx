@@ -2,6 +2,9 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
 import FastPath from "@/components/device/FastPath";
+import NightHeronPanel from "@/components/device/NightHeronPanel";
+import NightHeronBuild from "@/components/device/NightHeronBuild";
+import { NIGHT_HERON } from "@/lib/nightHeron";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
 import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
 import { Cpu, KeyRound, Plus, RefreshCw, X } from "lucide-react";
@@ -161,7 +164,8 @@ export default function Device() {
         <div>
           <h1 className="font-heading text-[22px] font-medium tracking-tight">Device bridge</h1>
           <p className="mt-1 text-[12.5px] text-muted-foreground">
-            One polling endpoint for the hardware: quotes, market headlines, and any price alert that just crossed.
+            The firmware and the one polling endpoint behind it: quotes, headlines, and any price alert that just
+            crossed.
           </p>
         </div>
         <span
@@ -234,7 +238,29 @@ export default function Device() {
 
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <h2 className="label-xs">Cardputer firmware</h2>
+              <h2 className="label-xs">Night Heron ADV</h2>
+              <span className="num text-[10px] text-muted-foreground">
+                v{NIGHT_HERON.version} · PLATFORMIO
+              </span>
+            </div>
+            <div className="p-4">
+              <NightHeronPanel />
+            </div>
+          </div>
+
+          <div className="rounded-md border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <h2 className="label-xs">Build &amp; flash</h2>
+              <span className="num text-[10px] text-muted-foreground">ESP32-S3</span>
+            </div>
+            <div className="p-4">
+              <NightHeronBuild />
+            </div>
+          </div>
+
+          <div className="rounded-md border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <h2 className="label-xs">Simple sketch — single file, no toolchain</h2>
               <span className="num text-[10px] text-muted-foreground">ARDUINO C++</span>
             </div>
             <div className="space-y-4 p-4">
