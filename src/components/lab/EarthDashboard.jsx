@@ -53,24 +53,23 @@ export default function EarthDashboard() {
       <div className="space-y-3">
         <AreaBar area={area} onArea={setArea} />
 
-        <div className="grid min-w-0 gap-3 lg:grid-cols-3">
-          <div className="min-w-0 lg:col-span-2">
-            <TankerFlowPanel
-              flow={flow}
-              pressure={pressure}
-              loading={loading}
-              error={error}
-              onRefresh={loadFlow}
-            />
-          </div>
-          <div className="min-w-0">
-            <NoaaPanel area={area} />
-          </div>
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
+          <TankerFlowPanel
+            flow={flow}
+            pressure={pressure}
+            loading={loading}
+            error={error}
+            onRefresh={loadFlow}
+          />
+          <CommodityForecastPanel pressureIndex={pressure ? pressure.index : 0} />
         </div>
 
-        <CommodityForecastPanel pressureIndex={pressure ? pressure.index : 0} />
-
-        <SentinelPanel area={area} />
+        <div className="grid min-w-0 items-start gap-3 lg:grid-cols-3">
+          <NoaaPanel area={area} />
+          <div className="min-w-0 lg:col-span-2">
+            <SentinelPanel area={area} />
+          </div>
+        </div>
       </div>
     </section>
   );

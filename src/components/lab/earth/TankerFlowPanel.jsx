@@ -1,5 +1,6 @@
 import React from "react";
 import { RefreshCw, Ship } from "lucide-react";
+import { Bar, CartesianGrid, ComposedChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 const TONE = {
   up: "text-up",
@@ -12,6 +13,20 @@ const BAR = {
   down: "bg-down",
   flat: "bg-muted-foreground/50",
 };
+
+const SHORT = {
+  "Strait of Hormuz": "HORMUZ",
+  "Bab el-Mandeb": "BAB",
+  "Suez Canal": "SUEZ",
+  "Malacca Strait": "MALACCA",
+  "Panama Canal": "PANAMA",
+  "Cape of Good Hope": "CAPE",
+};
+
+const chartData = (rows) =>
+  rows
+    .filter((row) => typeof row.avg7 === "number" && typeof row.avg28 === "number")
+    .map((row) => ({ short: SHORT[row.label] || row.label, avg7: row.avg7, avg28: row.avg28 }));
 
 export default function TankerFlowPanel({ flow, pressure, loading, error, onRefresh }) {
   const rows = pressure ? pressure.contributions : [];
@@ -63,7 +78,39 @@ export default function TankerFlowPanel({ flow, pressure, loading, error, onRefr
             </div>
           </div>
 
-          <div className="mt-3 space-y-1.5">
+          <div className="mt-3 h-[150px] w-full border-t border-border pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData(rows)} margin={{ top: 4, right: 4, bottom: 0, left: -22 }}>
+                <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="2 3" vertical={false} />
+                <XAxis
+                  dataKey="short"
+                  tick={{ fontSize: 8, fontFamily: "var(--font-mono)", fill: "hsl(var(--muted-foreground))" }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                />
+                <YAxis
+                  tick={{ fontSize: 8.5, fontFamily: "var(--font-mono)", fill: "hsl(var(--muted-foreground))" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Bar dataKey="avg28" fill="hsl(var(--muted-foreground))" fillOpacity={0.28} barSize={10} isAnimationActive={false} />
+                <Bar dataKey="avg7" fill="hsl(var(--primary))" barSize={10} isAnimationActive={false} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-3 rounded-sm bg-muted-foreground/30" /> 28d baseline
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-2 w-3 rounded-sm bg-primary" /> last 7d
+            </span>
+            <span>daily tanker transits</span>
+          </div>
+
+          <div className="mt-2 space-y-1.5">
             {rows.length === 0 && (
               <p className="font-mono text-[10px] text-muted-foreground">
                 No chokepoint rows matched in the latest PortWatch pull.
