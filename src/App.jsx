@@ -13,6 +13,11 @@ import Device from '@/pages/Device';
 import Serial from '@/pages/Serial';
 import Fundamentals from '@/pages/Fundamentals';
 import Launcher from '@/pages/Launcher';
+import Wexp from '@/pages/Wexp';
+import Network from '@/pages/Network';
+import Nfc from '@/pages/Nfc';
+import Power from '@/pages/Power';
+import Chronos from '@/pages/Chronos';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -60,6 +65,11 @@ const AuthenticatedApp = () => {
           <Route path="/serial" element={<Serial />} />
           <Route path="/fundamentals" element={<Fundamentals />} />
           <Route path="/launcher" element={<Launcher />} />
+          <Route path="/wexp" element={<Wexp />} />
+          <Route path="/network" element={<Network />} />
+          <Route path="/nfc" element={<Nfc />} />
+          <Route path="/power" element={<Power />} />
+          <Route path="/chronos" element={<Chronos />} />
         </Route>
       </Route>
 

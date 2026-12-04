@@ -1,6 +1,13 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { Radio, Lock } from "lucide-react";
+import { Radio, Lock, ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { INSTRUMENTS } from "@/lib/instruments";
 
 function marketState() {
   const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
@@ -40,6 +47,34 @@ function NavKeys({ className = "", compact = false }) {
           <span>{compact ? item.short || item.label.toUpperCase().slice(0, 6) : item.label.toUpperCase()}</span>
         </NavLink>
       ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            className={`flex items-center gap-1 border border-border py-1 font-mono text-[10px] tracking-[0.12em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary ${
+              compact ? "px-1.5" : "px-2"
+            }`}
+          >
+            <span className="text-[8px] opacity-70">INS</span>
+            <span>INSTRUMENTS</span>
+            <ChevronDown className="h-3 w-3" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-[190px] rounded-sm border-border bg-popover p-1">
+          {INSTRUMENTS.map((item) => (
+            <DropdownMenuItem
+              key={item.slug}
+              asChild
+              className="rounded-sm px-2 py-1.5 font-mono text-[11px] tracking-[0.08em] text-muted-foreground focus:bg-accent focus:text-primary"
+            >
+              <NavLink to={item.to}>
+                <span className="mr-2 text-[9px] opacity-70">{item.n}</span>
+                {item.name.toUpperCase()}
+              </NavLink>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </nav>
   );
 }

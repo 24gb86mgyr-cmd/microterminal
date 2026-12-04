@@ -28,6 +28,16 @@ export function fmtTime(value) {
   return date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+export function fmtUptime(seconds) {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return "—";
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${minutes}m`;
+  return `${minutes}m ${Math.floor(seconds % 60)}s`;
+}
+
 export function isFresh(lastSeen, seconds = 120) {
   if (!lastSeen) return false;
   const time = new Date(lastSeen).getTime();

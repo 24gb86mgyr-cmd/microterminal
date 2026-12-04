@@ -32,6 +32,10 @@
       "format": "date-time",
       "description": "Last successful poll from the hardware"
     },
+    "telemetry": {
+      "type": "object",
+      "description": "Latest instrument reading posted by the firmware, keyed by instrument: network, power, nfc, chronos, wexp"
+    },
     "launcher_host": {
       "type": "string",
       "default": "172.20.10.2",
