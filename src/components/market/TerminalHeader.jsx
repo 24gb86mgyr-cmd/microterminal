@@ -1,6 +1,8 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
 import { Radio, Lock, ChevronDown } from "lucide-react";
+import { Image } from "@/components/ui/image";
+import { BRAND_MARK } from "@/lib/brand";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -95,12 +97,19 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
       <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
         <div className="flex h-14 items-center gap-3">
           <NavLink to="/" className="flex items-center gap-2.5">
-            <span className="relative flex h-2 w-2">
-              {state.open && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-up opacity-50" />}
-              <span className={`relative inline-flex h-2 w-2 rounded-full ${state.open ? "bg-up" : "bg-muted-foreground"}`} />
-            </span>
-            <span className="font-heading text-[14px] font-semibold uppercase tracking-[0.2em] text-foreground">
-              Night Heron
+            <Image
+              src={BRAND_MARK}
+              alt="Night Heron"
+              className="h-8 w-8 shrink-0 rounded-[3px] border border-border"
+            />
+            <span className="flex items-center gap-2">
+              <span className="font-heading text-[14px] font-semibold uppercase tracking-[0.2em] text-foreground">
+                Night Heron
+              </span>
+              <span className="relative flex h-1.5 w-1.5">
+                {state.open && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-up opacity-50" />}
+                <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${state.open ? "bg-up" : "bg-muted-foreground"}`} />
+              </span>
             </span>
             <span className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground lg:block">
               ADV / market terminal
