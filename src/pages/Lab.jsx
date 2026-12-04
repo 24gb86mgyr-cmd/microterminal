@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
 import InstrumentRack from "@/components/lab/InstrumentRack";
+import EarthDashboard from "@/components/lab/EarthDashboard";
 import CommandTerminal from "@/components/lab/CommandTerminal";
 import UsbDock from "@/components/lab/UsbDock";
 import SessionLog from "@/components/lab/SessionLog";
@@ -43,6 +44,8 @@ export default function Lab() {
       statusTone="up"
     >
       <div className="space-y-6">
+        <EarthDashboard />
+
         <InstrumentRack
           device={device}
           serialConnected={serial.connected}
