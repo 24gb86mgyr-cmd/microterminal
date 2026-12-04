@@ -107,6 +107,14 @@ export default function Firmware() {
               printing the path and the esptool line to flash it. Keep that file — it is the build you can hand to
               another Cardputer.
             </p>
+            <p className="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">
+              Compiling in the Arduino IDE instead? Install the{" "}
+              <span className="num not-italic text-foreground">M5Cardputer</span> library (it pulls{" "}
+              <span className="num not-italic text-foreground">M5Unified</span> and{" "}
+              <span className="num not-italic text-foreground">M5GFX</span>) and pick the M5Stack Cardputer board —
+              otherwise the build stops at{" "}
+              <span className="num not-italic text-foreground">M5Cardputer.h: No such file or directory</span>.
+            </p>
           </div>
 
           <ExportFiles pkg={pkg} />

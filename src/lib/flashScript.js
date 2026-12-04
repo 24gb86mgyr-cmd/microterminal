@@ -52,7 +52,7 @@ arduino-cli config init >/dev/null 2>&1 || true
 arduino-cli config add board_manager.additional_urls "$CORE_URL" || true
 arduino-cli core update-index
 arduino-cli core install esp32:esp32
-arduino-cli lib install M5Cardputer
+arduino-cli lib install M5Cardputer M5Unified M5GFX
 
 cat > "$WORK/nightheron/nightheron.ino" <<'SKETCH'
 ${sketch}
