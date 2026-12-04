@@ -8,7 +8,6 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 // Add page imports here
 import Home from '@/pages/Home';
-import Alerts from '@/pages/Alerts';
 import Device from '@/pages/Device';
 import Serial from '@/pages/Serial';
 import Fundamentals from '@/pages/Fundamentals';
@@ -67,7 +66,6 @@ const AuthenticatedApp = () => {
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/alerts" element={<Alerts />} />
           <Route path="/device" element={<Device />} />
           <Route path="/serial" element={<Serial />} />
           <Route path="/fundamentals" element={<Fundamentals />} />

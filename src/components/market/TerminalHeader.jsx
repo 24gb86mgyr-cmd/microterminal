@@ -23,7 +23,6 @@ function marketState() {
 
 const NAV = [
   { to: "/", label: "Market" },
-  { to: "/alerts", label: "Alerts" },
   { to: "/device", label: "Device" },
   { to: "/serial", label: "Serial" },
   { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },

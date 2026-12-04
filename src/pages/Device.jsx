@@ -201,9 +201,6 @@ export default function Device() {
                   <span className="text-primary">n</span> headlines
                 </span>
                 <span>
-                  <span className="text-primary">al</span> crossed alerts
-                </span>
-                <span>
                   <span className="text-primary">?symbols=</span> override
                 </span>
               </div>

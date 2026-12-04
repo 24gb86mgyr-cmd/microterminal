@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, ArrowDownRight, Bell, Cpu, Plus, RefreshCw } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Cpu, Plus, RefreshCw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import IndexStrip from "@/components/market/IndexStrip";
 import QuoteTable from "@/components/market/QuoteTable";
+import EarthWindow from "@/components/market/EarthWindow";
 import { fmtTime, isFresh } from "@/lib/format";
 
 const INDEX_SYMBOLS = ["^GSPC", "^IXIC", "^DJI", "^RUT", "^VIX", "^TNX"];
@@ -13,7 +14,6 @@ const POLL_MS = 15000;
 export default function Home() {
   const [watchlist, setWatchlist] = useState(null);
   const [quotes, setQuotes] = useState({});
-  const [alerts, setAlerts] = useState([]);
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -49,9 +49,8 @@ export default function Home() {
     let alive = true;
     (async () => {
       try {
-        const [wlPage, alertPage, devicePage] = await Promise.all([
+        const [wlPage, devicePage] = await Promise.all([
           base44.entities.Watchlist.list({ sort: "created_date", limit: 1 }),
-          base44.entities.Alert.list({ sort: "created_date", limit: 100 }),
           base44.entities.Device.list({ limit: 1 }),
         ]);
         if (!alive) return;
@@ -61,7 +60,6 @@ export default function Home() {
         }
         if (!alive) return;
         setWatchlist(list);
-        setAlerts(alertPage.items || []);
         setDevice((devicePage.items || [])[0] || null);
         await loadQuotes(list.symbols || []);
       } catch (err) {
@@ -81,24 +79,6 @@ export default function Home() {
     return () => clearInterval(id);
   }, [watchlist, loadQuotes]);
 
-  useEffect(() => {
-    const armed = alerts.filter((a) => a.active);
-    if (!armed.length) return;
-    armed.forEach(async (alert) => {
-      const quote = quotes[alert.symbol];
-      if (!quote) return;
-      const hit = alert.condition === "above" ? quote.price >= alert.target_price : quote.price <= alert.target_price;
-      if (!hit) return;
-      const patch = { active: false, triggered_at: new Date().toISOString(), triggered_price: quote.price };
-      setAlerts((prev) => prev.map((a) => (a.id === alert.id ? { ...a, ...patch } : a)));
-      try {
-        await base44.entities.Alert.update(alert.id, patch);
-      } catch (err) {
-        /* keep the local trigger state */
-      }
-    });
-  }, [quotes, alerts]);
-
   const indexQuotes = useMemo(
     () => INDEX_SYMBOLS.map((s) => quotes[s]).filter(Boolean),
     [quotes]
@@ -116,10 +96,6 @@ export default function Home() {
 
   const gainers = watchQuotes.filter((q) => q.change > 0).length;
   const losers = watchQuotes.filter((q) => q.change < 0).length;
-
-  const recentTriggers = alerts.filter(
-    (a) => a.triggered_at && Date.now() - new Date(a.triggered_at).getTime() < 15 * 60 * 1000
-  );
 
   const deviceOnline = isFresh(device?.last_seen);
 
@@ -215,19 +191,6 @@ export default function Home() {
         <div className="mb-4 rounded-sm border border-down/30 bg-down/10 px-3.5 py-2 text-[12px] text-down">{error}</div>
       )}
 
-      {recentTriggers.length > 0 && (
-        <div className="mb-4 space-y-px overflow-hidden rounded-sm border border-primary/40">
-          {recentTriggers.slice(0, 3).map((a) => (
-            <div key={a.id} className="flex items-center justify-between gap-3 bg-primary/10 px-3.5 py-2">
-              <span className="text-[12px] text-primary">
-                {a.symbol} crossed {a.condition} {a.target_price}
-              </span>
-              <span className="num text-[11px] text-primary/80">{fmtTime(a.triggered_at)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
       <IndexStrip indices={indexQuotes} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.7fr_1fr]">
@@ -265,51 +228,7 @@ export default function Home() {
         </section>
 
         <aside className="space-y-6">
-          <div>
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="title-hand flex items-center gap-1.5">
-                <Bell className="h-3 w-3 text-primary/80" /> Price alerts
-              </h2>
-              <Link to="/alerts" className="text-[11px] text-muted-foreground hover:text-primary">
-                Manage
-              </Link>
-            </div>
-            <div className="panel divide-y divide-border/70 overflow-hidden">
-              {alerts.length === 0 && (
-                <div className="px-3.5 py-6 text-center">
-                  <p className="text-[12px] text-muted-foreground">No alerts yet.</p>
-                  <Link to="/alerts" className="mt-2 inline-block text-[11px] text-primary hover:underline">
-                    Create your first alert
-                  </Link>
-                </div>
-              )}
-              {alerts.slice(0, 5).map((a) => (
-                <div key={a.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                  <div className="min-w-0">
-                    <div className="num text-[12px] text-foreground">{a.symbol}</div>
-                    <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                      {a.condition} {a.target_price}
-                      {a.note ? ` · ${a.note}` : ""}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    {a.triggered_at ? (
-                      <span className="border border-primary/40 px-1.5 py-0.5 text-[10px] text-primary">
-                        Triggered
-                      </span>
-                    ) : a.active ? (
-                      <span className="text-[11px] text-muted-foreground">Armed</span>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground">Off</span>
-                    )}
-                    {a.triggered_at && (
-                      <div className="num mt-1 text-[10px] text-muted-foreground">{fmtTime(a.triggered_at)}</div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <EarthWindow />
 
           <div className="panel overflow-hidden">
             <div className="flex items-baseline justify-between border-b border-border px-3.5 py-2.5">
