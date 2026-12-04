@@ -1,7 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { fmtChange, fmtPct, fmtPrice, fmtTime } from "@/lib/format";
-import { HELP_TEXT, LAB_VERSION, MOAT_WEIGHT_TEXT, S3_COMMANDS, S3_SWEEP, USB_HELP, bridgeStats, moatScore } from "@/lib/lab";
+import {
+  ALIASES,
+  DICT,
+  HELP_TEXT,
+  LAB_VERSION,
+  MOAT_WEIGHT_TEXT,
+  S3_COMMANDS,
+  S3_SWEEP,
+  USB_HELP,
+  bridgeStats,
+  expandAlias,
+  moatScore,
+} from "@/lib/lab";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 
 const MAX_ENTRIES = 400;
@@ -69,7 +81,7 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
     async (raw) => {
       const command = String(raw || "").trim();
       if (!command || busy) return;
-      const upper = command.toUpperCase().replace(/\s+/g, " ");
+      const upper = expandAlias(command);
       push("in", `NH> ${upper}`);
       session(`LAB ${upper}`.slice(0, 60));
       setBusy(true);
@@ -81,9 +93,10 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
       };
 
       const firmware =
+        device?.telemetry?.health?.data?.build ||
         device?.telemetry?.wexp?.data?.firmware ||
         device?.telemetry?.network?.data?.firmware ||
-        NIGHT_HERON.version;
+        NIGHT_HERON.build;
 
       const sendS3 = async (text) => {
         if (!serial?.connected) {
@@ -178,6 +191,38 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
             fail("MOAT SCORE needs five values from 0 to 5, e.g. MOAT SCORE 5 4 4 3 5.");
           } else {
             push("out", `[LAB] Weighted score ${score.weighted}/5 · ${score.pct}%\n${MOAT_WEIGHT_TEXT}`);
+          }
+        } else if (upper === "ALIASES") {
+          const rows = Object.entries(ALIASES)
+            .filter(([alias]) => alias !== "?" && alias !== "LS")
+            .map(([alias, name]) => `${alias} = ${name}`);
+          push("out", ["[FW] shortcuts · CLI6 R04", ...rows].join("\n"));
+        } else if (upper === "DICT" || upper.startsWith("DICT ")) {
+          const term = upper.slice(4).trim();
+          const rows = DICT.filter(
+            (entry) => !term || entry.name.includes(term) || (entry.alias && entry.alias.includes(term))
+          );
+          if (!rows.length) {
+            push("out", "No dictionary matches.");
+          } else {
+            push(
+              "out",
+              rows.map((entry) => `${entry.name}${entry.alias ? ` / ${entry.alias}` : ""}\n  ${entry.detail}`).join("\n")
+            );
+          }
+        } else if (upper.startsWith("HEX ")) {
+          const value = Number(upper.slice(4).trim());
+          if (!Number.isInteger(value) || value < 0) {
+            fail("HEX takes a whole decimal number, e.g. HEX 255.");
+          } else {
+            push("out", `0x${value.toString(16).toUpperCase()}`);
+          }
+        } else if (upper.startsWith("DEC ")) {
+          const digits = upper.slice(4).trim().replace(/^0X/, "");
+          if (!/^[0-9A-F]{1,8}$/.test(digits)) {
+            fail("DEC takes hexadecimal digits, e.g. DEC FF.");
+          } else {
+            push("out", String(parseInt(digits, 16)));
           }
         } else if (upper === "NEWS") {
           if (!device?.device_key) {

@@ -53,7 +53,7 @@ export default function Chronos() {
     <InstrumentPage
       n="12"
       title="Chronos"
-      subtitle="Clock discipline: the desk clock, the feed's clock, and the drift between them."
+      subtitle="Clock discipline: the desk clock, the feed's clock, and the board's boot-relative CHRONOS counter."
       status={sync ? `${sync.offset >= 0 ? "+" : ""}${sync.offset} ms` : "UNSYNCED"}
       statusTone={sync ? (Math.abs(sync.offset) < 1500 ? "up" : "down") : "muted"}
     >
@@ -94,6 +94,8 @@ export default function Chronos() {
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             The offset compares the feed's own timestamp with this browser's clock, corrected by half the round trip.
             Anything under a second and a half reads green; a larger number means one of the two clocks is drifting.
+            CHRONOS is a separate measurement: the board counts microseconds from boot and times the last C5 frame —
+            neither is UTC nor exchange latency.
           </p>
         </div>
 
@@ -104,25 +106,31 @@ export default function Chronos() {
             kind="chronos"
             fields={[
               {
-                label: "Device time",
+                label: "Boot clock",
+                value: (data) =>
+                  typeof data.monotonic_us === "number" ? fmtUptime(Math.floor(data.monotonic_us / 1e6)) : "—",
+                tone: "primary",
+              },
+              { label: "Uptime", value: (data) => fmtUptime(data.uptime_s) },
+              {
+                label: "C5 last frame",
+                value: (data) => (typeof data.c5_last_ms === "number" ? `${data.c5_last_ms} ms` : "—"),
+              },
+              { label: "C5 frame", value: (data) => data.c5_frame || "—" },
+              {
+                label: "Reported epoch",
                 value: (data) =>
                   typeof data.epoch === "number"
                     ? new Date(data.epoch * 1000).toLocaleTimeString("en-US", { hour12: false })
                     : "—",
               },
-              { label: "Uptime", value: (data) => fmtUptime(data.uptime_s) },
-              { label: "Sync source", value: (data) => data.sync_source || "—" },
-              {
-                label: "Reported drift",
-                value: (data) => (typeof data.drift_ms === "number" ? `${data.drift_ms} ms` : "—"),
-              },
             ]}
-            emptyHint="No clock reading posted yet. The board can report its own epoch, uptime and sync source alongside the other instruments."
+            emptyHint="No clock reading posted yet. The board reports boot-relative microseconds, uptime and the last C5 frame timing."
             curl={telemetryCurl(device?.device_key, "chronos", {
-              epoch: Math.floor(Date.now() / 1000),
-              uptime_s: 5400,
-              sync_source: "sntp",
-              drift_ms: 42,
+              monotonic_us: 123456789,
+              uptime_s: 123,
+              c5_last_ms: 41,
+              c5_frame: "COMPLETE",
             })}
           />
         </aside>

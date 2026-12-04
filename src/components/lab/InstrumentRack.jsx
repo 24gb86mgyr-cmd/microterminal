@@ -1,7 +1,7 @@
 import React from "react";
 import { RefreshCw } from "lucide-react";
 import { fmtTime } from "@/lib/format";
-import { bridgeStats } from "@/lib/lab";
+import { LAB_VERSION, bridgeStats, resetReasonName } from "@/lib/lab";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 
 const TONES = {
@@ -39,14 +39,31 @@ export default function InstrumentRack({ device, serialConnected, samples, check
   const stats = bridgeStats(samples || []);
   const wexp = device?.telemetry?.wexp;
   const wexpData = (wexp && wexp.data) || {};
-  const firmware = wexpData.firmware || device?.telemetry?.network?.data?.firmware || NIGHT_HERON.version;
+  const firmware =
+    device?.telemetry?.health?.data?.build ||
+    wexpData.firmware ||
+    device?.telemetry?.network?.data?.firmware ||
+    NIGHT_HERON.build;
 
-  const health =
+  const bridgeHealth =
     stats.median === null
       ? "Not loaded — no recorded samples yet."
       : `${stats.verified}/${stats.total} verified · ${Math.round(stats.median)} ms median · p95 ${
           stats.p95 === null ? "—" : `${Math.round(stats.p95)} ms`
         } · application-level RTT, not exchange latency.`;
+
+  const healthReading = device?.telemetry?.health;
+  const healthData = (healthReading && healthReading.data) || {};
+  const resetName = healthReading ? resetReasonName(healthData.reset) : "NO READING";
+  const resetTone = !healthReading ? "muted" : healthData.reset === 9 ? "down" : "up";
+  const healthDetail = healthReading
+    ? [
+        `heap ${typeof healthData.heap_free === "number" ? `${Math.round(healthData.heap_free / 1024)} KiB free` : "—"}`,
+        `NFC hold ${healthData.nfc_safety_hold ? "ON" : "OFF"}`,
+        `armed ${healthData.nfc_armed ? "YES" : "NO"}`,
+        `C5 ${healthData.c5 || "—"}`,
+      ].join(" · ") + ` · read ${fmtTime(healthReading.at)}`
+    : "No HEALTH reading stored. Run HEALTH over USB, or POST a health reading to deviceTelemetry.";
 
   const c5Detail = wexp
     ? `${wexpData.target || "target not reported"}${typeof wexpData.free_heap === "number" ? ` · ${wexpData.free_heap} B free` : ""}${
@@ -58,7 +75,7 @@ export default function InstrumentRack({ device, serialConnected, samples, check
     <section className="overflow-hidden rounded-md border border-border bg-card">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2.5">
         <h2 className="label-xs mr-auto">Instrument rack</h2>
-        <span className="num text-[10px] text-muted-foreground">DEVELOPMENT ENVIRONMENT / 009.0</span>
+        <span className="num text-[10px] text-muted-foreground">DEVELOPMENT ENVIRONMENT / {LAB_VERSION}</span>
         <button
           type="button"
           onClick={onCheck}
@@ -75,7 +92,7 @@ export default function InstrumentRack({ device, serialConnected, samples, check
           title="NH / CHRONOS — recorded bridge health"
           status={stats.median === null ? "NOT LOADED" : `${stats.verified} CHECKS`}
           tone={stats.median === null ? "muted" : "up"}
-          detail={health}
+          detail={bridgeHealth}
         />
         <Row
           title="S3 control plane"
@@ -92,6 +109,12 @@ export default function InstrumentRack({ device, serialConnected, samples, check
           status={wexp ? wexpData.status || "READING STORED" : "NO READING"}
           tone={wexp ? "up" : "muted"}
           detail={c5Detail}
+        />
+        <Row
+          title="S3 health — reset / heap / guard"
+          status={resetName}
+          tone={resetTone}
+          detail={healthDetail}
         />
         <Row
           title="Firmware baseline"

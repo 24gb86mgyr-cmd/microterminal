@@ -240,7 +240,7 @@ export default function Device() {
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
               <h2 className="label-xs">Night Heron ADV</h2>
               <span className="num text-[10px] text-muted-foreground">
-                v{NIGHT_HERON.version} · PLATFORMIO
+                {NIGHT_HERON.build.toUpperCase()} · PLATFORMIO
               </span>
             </div>
             <div className="p-4">

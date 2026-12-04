@@ -9,7 +9,7 @@ const TONES = {
   sys: "text-muted-foreground",
 };
 
-const QUICK = ["HELP", "STATUS", "USB CHECK", "BRIDGE HISTORY", "FLOW TANKERS", "MACRO DFII10"];
+const QUICK = ["HELP", "HEALTH", "CHRONOS", "USB CHECK", "BRIDGE HISTORY", "FLOW TANKERS"];
 
 export default function CommandTerminal({ entries, run, busy, clear }) {
   const [input, setInput] = useState("");

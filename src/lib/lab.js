@@ -1,11 +1,14 @@
 import { median, percentile } from "@/lib/instruments";
 
-export const LAB_VERSION = "0.9.0";
+export const LAB_VERSION = "0.11.0";
 
 export const HELP_TEXT = [
-  "LOCAL   HELP · STATUS · USB · SIM · BRIDGE HISTORY · FILES · MOAT SCORE · CLEAR",
+  "LOCAL   HELP · STATUS · DICT [term] · ALIASES · USB · SIM · BRIDGE HISTORY · FILES · MOAT SCORE · CLEAR",
   "USB     USB STATUS · USB CHECK · USB DISCONNECT · S3 <command>",
-  "S3      VERSION · SYSTEM · MEMORY · UPTIME · POWER · NETINFO · NFC INFO · CAPS · HEALTH · BUILD · WEB STATUS · PING",
+  "S3      BUILD · HEALTH · CHRONOS · VERSION · SYSTEM · MEMORY · UPTIME · POWER · NETINFO · CAPS",
+  "        BUS INFO · DISPLAY STATUS · WEB STATUS · PING",
+  "NFC     NFC INFO · SCAN · STATUS · NDEF · PROBE · WRITE TEST · EMU TEST · CANCEL",
+  "RADIO   BLE SCAN/STATUS/CANCEL · LORA INIT/RX/STATUS/STOP · GPS START/STATUS/STOP",
   "C5      WEXP STATUS · PING · INFO · VERSION · MEMORY · NETINFO · CHANNEL · UPTIME · CAPS",
   "MARKET  QUOTE <symbol> · NEWS",
   "COMPANY SEARCH <query> · PROFILE <symbol> · METRICS <symbol>",
@@ -14,28 +17,181 @@ export const HELP_TEXT = [
 
 export const USB_HELP = [
   "Use Connect Cardputer USB to select the port. USB STATUS | USB CHECK | USB DISCONNECT | SIM | S3 <command>.",
-  "When the port is open, VERSION, SYSTEM, MEMORY, UPTIME, POWER, NETINFO, NFC INFO, CAPS, HEALTH, BUILD,",
-  "WEB STATUS and PING are sent straight to the S3 and its reply streams into this console.",
+  "When the port is open, VERSION, BUILD, HEALTH, CHRONOS, SYSTEM, MEMORY, UPTIME, POWER, NETINFO, CAPS,",
+  "BUS INFO, DISPLAY STATUS, WEB STATUS, NFC INFO, NFC STATUS and PING go straight to the S3 and stream back.",
 ].join("\n");
 
-// Commands that belong to the firmware's USB contract, not to the lab.
+// The firmware's own command dictionary (CLI6 Colony R04, Terminal.h).
+export const DICT = [
+  { name: "BUILD", alias: "", detail: "Candidate identity" },
+  { name: "HEALTH", alias: "", detail: "Instrument state and reset" },
+  { name: "CHRONOS", alias: "", detail: "Monotonic clock and last C5 frame" },
+  { name: "NFC PROBE", alias: "NP", detail: "Grove and cap ACK probe" },
+  { name: "NFC WRITE TEST", alias: "", detail: "Fixed text to an empty formatted NTAG213" },
+  { name: "NFC EMU TEST", alias: "", detail: "Original NDEF profile, 20 s" },
+  { name: "BLE SCAN", alias: "", detail: "Passive 5 second scan" },
+  { name: "BLE STATUS", alias: "", detail: "Volatile BLE summary" },
+  { name: "BLE CANCEL", alias: "", detail: "Stop scan" },
+  { name: "LORA INIT", alias: "", detail: "Initialize cap" },
+  { name: "LORA RX", alias: "", detail: "20 s RX-only window" },
+  { name: "LORA STATUS", alias: "", detail: "Radio status" },
+  { name: "LORA STOP", alias: "", detail: "Stop RX" },
+  { name: "GPS START", alias: "", detail: "15 s UART probe" },
+  { name: "GPS STATUS", alias: "", detail: "NMEA health" },
+  { name: "GPS STOP", alias: "", detail: "Stop probe" },
+  { name: "CONNECT", alias: "C", detail: "USB link guidance" },
+  { name: "STATUS", alias: "S", detail: "Local terminal status" },
+  { name: "VERSION", alias: "V", detail: "Firmware identity" },
+  { name: "UPTIME", alias: "UP", detail: "Seconds since boot" },
+  { name: "MEMORY", alias: "MEM", detail: "Internal heap and stack" },
+  { name: "PING", alias: "P", detail: "Local responsiveness" },
+  { name: "SYSTEM", alias: "SYS", detail: "Chip and partition details" },
+  { name: "INFO", alias: "I", detail: "Same as SYSTEM" },
+  { name: "POWER", alias: "PWR", detail: "Battery ADC estimate" },
+  { name: "NETINFO", alias: "NET", detail: "Network availability" },
+  { name: "CAPS", alias: "CAP", detail: "Supported instruments" },
+  { name: "NFC INFO", alias: "N", detail: "Reader information" },
+  { name: "NFC SCAN", alias: "NS", detail: "Start read-only tag scan" },
+  { name: "NFC STATUS", alias: "NR", detail: "Tag scan result" },
+  { name: "NFC NDEF", alias: "ND", detail: "Read decoded NDEF result" },
+  { name: "NFC CANCEL", alias: "NC", detail: "Close reader session" },
+  { name: "BUS INFO", alias: "BUS", detail: "Grove pin mapping" },
+  { name: "DISPLAY STATUS", alias: "DS", detail: "Artwork and display timing" },
+  { name: "HEX", alias: "", detail: "Decimal to hexadecimal" },
+  { name: "DEC", alias: "", detail: "Hexadecimal to decimal" },
+  { name: "HELP", alias: "H", detail: "Quick command guide" },
+  { name: "DICT", alias: "D", detail: "Dictionary; optional search" },
+  { name: "ALIASES", alias: "A", detail: "List command shortcuts" },
+  { name: "CLEAR", alias: "CLS", detail: "Clear local screen and history" },
+  { name: "WEB STATUS", alias: "WEB", detail: "HTTP availability" },
+  { name: "C5 INFO", alias: "C5", detail: "Direct C5 connection state" },
+  { name: "C5 RESULT", alias: "", detail: "Last framed diagnostic" },
+  { name: "C5 CANCEL", alias: "", detail: "Cancel pending request" },
+  { name: "C5 PING", alias: "", detail: "Start direct diagnostic" },
+  { name: "C5 STATUS", alias: "", detail: "Start C5 status request" },
+  { name: "C5 MEMORY", alias: "", detail: "Start C5 heap request" },
+  { name: "C5 REMOTE INFO", alias: "", detail: "Remote chip info" },
+  { name: "C5 VERSION", alias: "", detail: "Remote firmware" },
+  { name: "C5 NETINFO", alias: "", detail: "Remote network" },
+  { name: "C5 CHANNEL", alias: "", detail: "Remote channel" },
+  { name: "C5 UPTIME", alias: "", detail: "Remote uptime" },
+  { name: "C5 CAPS", alias: "", detail: "Remote capability list" },
+  { name: "C5 TIME", alias: "", detail: "Remote time" },
+  { name: "C5 BRIDGE STATUS", alias: "", detail: "Remote bridge status" },
+  { name: "MARKET STATUS", alias: "MKT", detail: "Desktop market guidance" },
+  { name: "TAPE", alias: "", detail: "Desktop ticker guidance" },
+];
+
+export const ALIASES = {
+  "?": "HELP",
+  LS: "HELP",
+  ...Object.fromEntries(DICT.filter((entry) => entry.alias).map((entry) => [entry.alias, entry.name])),
+};
+
+export function expandAlias(text) {
+  const upper = String(text || "")
+    .toUpperCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return ALIASES[upper] || upper;
+}
+
+// Commands the board accepts over USB. NFC writes and emulation are armed on the
+// device panel first; the Lab can start them, it cannot widen the 30 s window.
 export const S3_COMMANDS = [
+  "BUILD",
+  "HEALTH",
+  "CHRONOS",
   "VERSION",
+  "SYSTEM",
+  "INFO",
+  "MEMORY",
+  "UPTIME",
+  "POWER",
+  "NETINFO",
+  "CAPS",
+  "STATUS",
+  "PING",
+  "CONNECT",
+  "BUS INFO",
+  "DISPLAY STATUS",
+  "WEB STATUS",
+  "NFC INFO",
+  "NFC SCAN",
+  "NFC STATUS",
+  "NFC NDEF",
+  "NFC PROBE",
+  "NFC WRITE TEST",
+  "NFC EMU TEST",
+  "NFC CANCEL",
+  "BLE SCAN",
+  "BLE STATUS",
+  "BLE CANCEL",
+  "LORA INIT",
+  "LORA RX",
+  "LORA STATUS",
+  "LORA STOP",
+  "GPS START",
+  "GPS STATUS",
+  "GPS STOP",
+  "C5 INFO",
+  "C5 RESULT",
+  "C5 CANCEL",
+  "C5 PING",
+  "C5 STATUS",
+  "C5 MEMORY",
+  "C5 VERSION",
+  "C5 NETINFO",
+  "C5 CHANNEL",
+  "C5 UPTIME",
+  "C5 CAPS",
+  "C5 TIME",
+  "C5 BRIDGE STATUS",
+  "C5 REMOTE INFO",
+  "MARKET STATUS",
+  "TAPE",
+  "HEX",
+  "DEC",
+];
+
+export const S3_SWEEP = [
+  "VERSION",
+  "BUILD",
   "SYSTEM",
   "MEMORY",
   "UPTIME",
   "POWER",
   "NETINFO",
-  "NFC INFO",
   "CAPS",
   "HEALTH",
-  "BUILD",
+  "CHRONOS",
+  "NFC INFO",
+  "DISPLAY STATUS",
   "WEB STATUS",
   "PING",
-  "DISPLAY STATUS",
 ];
 
-export const S3_SWEEP = ["VERSION", "SYSTEM", "MEMORY", "UPTIME", "POWER", "NETINFO", "NFC INFO", "CAPS"];
+// esp_reset_reason_t, as HEALTH reports it.
+export const RESET_REASONS = {
+  0: "UNKNOWN",
+  1: "POWER-ON",
+  2: "EXTERNAL",
+  3: "SOFTWARE",
+  4: "PANIC",
+  5: "INT WDT",
+  6: "TASK WDT",
+  7: "WDT",
+  8: "DEEP SLEEP",
+  9: "BROWNOUT",
+  10: "SDIO",
+};
+
+export function resetReasonName(code) {
+  if (typeof code !== "number") return "—";
+  return RESET_REASONS[code] || `CODE ${code}`;
+}
+
+export const NFC_HOLD_MS = 30000;
 
 export const HISTORY_KEY = "nh-lab-bridge-history";
 export const HISTORY_LIMIT = 240;

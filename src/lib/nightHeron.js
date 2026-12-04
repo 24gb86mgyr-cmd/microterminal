@@ -1,28 +1,52 @@
 // Facts and commands for the Night Heron ADV firmware (M5Cardputer, PlatformIO).
-// The source itself lives on the operator's machine; this module is the runbook.
+// Source of truth: CLI6 Colony R04 release candidate. The source itself lives on
+// the operator's machine; this module is the runbook the app renders.
 
 export const NIGHT_HERON = {
-  version: "0.0.3",
+  version: "CLI6 · R04",
+  build: "CLI6 Colony R04",
+  protocol: "CLI4 USB · 115200 8N1",
   env: "cardputer-adv",
+  verified: "Instrument 03 · 20261203-160315",
   specs: [
-    { label: "Board", value: "m5stack-stamps3" },
-    { label: "Flash", value: "8 MB" },
+    { label: "Build", value: "CLI6 Colony R04" },
+    { label: "USB protocol", value: "CLI4 · 115200 8N1" },
+    { label: "Board", value: "m5stack-stamps3 · 8 MB" },
     { label: "App slot", value: "0x10000 · 4 MB" },
     { label: "Platform", value: "pioarduino 55.03.37" },
-    { label: "Monitor", value: "115200" },
-    { label: "Libraries", value: "M5Cardputer 1.1.1 · M5Unified 0.3.0 · M5GFX 0.3.0 · ArduinoJson 7.4.2" },
+    {
+      label: "Libraries",
+      value: "M5Cardputer 1.1.1 · M5UnitUnified 0.6.5 · M5Unit-NFC pinned · RadioLib 7.1.2",
+    },
+  ],
+  modes: [
+    "STANDALONE — local command terminal",
+    "WIRELESS EXPANDER — C5 network utilities, direct / read only",
+    "NFC — NFC-A test instruments, Grove",
+    "LORA / GNSS — radio and positioning, RX / GNSS bench",
+    "BLUETOOTH — passive BLE discovery",
+    "DIAGNOSTICS — system, heap, uptime",
+    "POWER — battery ADC estimate",
+    "BUS — Grove I2C pin information",
+    "NETWORK — Wi-Fi station setup, on demand",
+    "CONSOLE — isolated local web, on demand",
+    "SETTINGS — display timing and USB",
   ],
   live: [
-    "MARKET — S&P 500, DJIA, NASDAQ, refreshed every 5 minutes while open",
-    "SYSTEM — heap, flash size, reset reason, uptime",
+    "HEALTH — reset reason, free heap, NFC guard, instrument states",
+    "CHRONOS — boot-relative microseconds and last C5 frame timing",
+    "NFC — read-only scans, one armed test write or emulation per hold",
+    "BLE / LORA / GNSS — bounded passive benches",
     "POWER — battery voltage as a raw ADC estimate",
+    "C5 — v6.7 read-only TCP diagnostics",
   ],
-  placeholders: ["WEXP", "NFC", "RADIO", "BLE", "BUS", "FILES"],
+  deferred: ["FILES — workspace reads stay on the desktop Lab", "MARKET — the desktop Lab owns quotes and news"],
   notes: [
-    "Radio is on only while MARKET fetches: WiFi drops after each cycle, no background polling.",
-    "TLS validates against the public roots bundled in MarketRoots.h — no insecure fallback. CA rotation means editing that file.",
-    "Quotes come from the unofficial Yahoo chart endpoint. A 429 stops the cycle instead of retrying; cached values keep an asterisk.",
-    "WiFi credentials are compiled into flash. Keep src/MarketConfig.h out of any published source or build.",
+    "NFC is restricted by default: press A on the device panel to arm exactly one operation for 30 seconds, then Enter reads, W writes the fixed test NDEF to an empty formatted NTAG213, E emulates it. C cancels, DEL leaves and disarms.",
+    "The historical NFC brownout is unresolved. Keep brownout protection enabled and do not run NFC repeatedly if the device resets; probe I2C separately and check supply and cabling.",
+    "Only the application partition is written by deploy.sh; it verifies the CLI4 and Instrument 03 manifests before the GO prompt. rollback.sh restores either baseline exactly.",
+    "CHRONOS is boot-relative. It is not UTC and not exchange latency — the desk clock on this app is a separate measurement.",
+    "No target binary ships with the source release. Native suites pass; PlatformIO compilation and physical acceptance are still required.",
   ],
 };
 
@@ -39,15 +63,19 @@ lib_deps =
     m5stack/M5Cardputer @ 1.1.1
     m5stack/M5Unified @ 0.3.0
     m5stack/M5GFX @ 0.3.0
-    bblanchon/ArduinoJson @ 7.4.2
-`;
 
-export const CONFIG_EXAMPLE = `#pragma once
-#define NH_WIFI_SSID ""
-#define NH_WIFI_PASSWORD ""
+    https://github.com/m5stack/M5Unit-NFC.git#471a6e02e8052264d39b3ac97005ce4de9d1cb91
+    m5stack/M5UnitUnified @ 0.6.5
+    m5stack/M5Utility @ 0.3.1
+    m5stack/M5HAL @ 0.1.4
+
+    jgromes/RadioLib @ 7.1.2
 `;
 
 export const BUILD_CMD = "bash build-only.sh";
 export const UPLOAD_CMD = "pio run -e cardputer-adv -t upload";
+export const DEPLOY_CMD = "bash deploy.sh instrument";
+export const ROLLBACK_CMD = "bash rollback.sh instrument";
+export const ROLLBACK_BASE_CMD = "bash rollback.sh cli4";
 export const ESPTOOL_CMD = `esptool.py --chip esp32s3 -p /dev/cu.usbmodem1301 -b 460800 write_flash \\
   0x0 bootloader.bin 0x8000 partitions.bin 0x10000 firmware.bin`;

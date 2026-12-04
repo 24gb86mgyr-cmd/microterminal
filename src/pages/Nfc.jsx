@@ -1,5 +1,6 @@
 import React from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
+import NfcGuardPanel from "@/components/instruments/NfcGuardPanel";
 import TelemetryCard from "@/components/instruments/TelemetryCard";
 import useDevice from "@/hooks/useDevice";
 import { fmtTime, isFresh } from "@/lib/format";
@@ -49,6 +50,7 @@ export default function Nfc() {
                 value: (data) => (typeof data.reads === "number" ? String(data.reads) : "—"),
               },
               { label: "Read at", value: (data, source) => fmtTime(source?.at) },
+              { label: "Operation", value: (data) => data.operation || "—" },
             ]}
             emptyHint="No tag has been posted yet. The reader hands its last scan to the telemetry endpoint, and the UID and payload land here."
             curl={telemetryCurl(device?.device_key, "nfc", {
@@ -66,6 +68,8 @@ export default function Nfc() {
         </div>
 
         <aside className="space-y-6">
+          <NfcGuardPanel health={device?.telemetry?.health} reading={reading} />
+
           <div className="rounded-md border border-border bg-card px-3.5 py-3">
             <div className="label-xs">Payload</div>
             {reading?.data?.ndef ? (
