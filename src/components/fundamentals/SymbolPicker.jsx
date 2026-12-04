@@ -31,7 +31,7 @@ export default function SymbolPicker({ symbol, symbols, busy, onSubmit }) {
 
       {symbols.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="font-body text-[11.5px] italic text-muted-foreground">From your list:</span>
+          <span className="font-body text-[11.5px] text-muted-foreground">From your list:</span>
           {symbols.map((ticker) => (
             <button
               key={ticker}

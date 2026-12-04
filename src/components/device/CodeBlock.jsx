@@ -25,7 +25,7 @@ export default function CodeBlock({ code, label = "Copy", filename }) {
   }
 
   return (
-    <div className="min-w-0 max-w-full overflow-hidden rounded-sm border border-border bg-background/70">
+    <div className="min-w-0 max-w-full overflow-hidden rounded-sm border border-border bg-secondary">
       <div className="flex items-center justify-end gap-1.5 border-b border-border/70 bg-card/60 px-2 py-1">
         {filename && (
           <button

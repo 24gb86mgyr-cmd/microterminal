@@ -185,10 +185,10 @@ export default function Home() {
       <div className="mb-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-heading text-[27px] leading-none tracking-tight text-foreground sm:text-[32px]">
+            <h1 className="font-heading text-[24px] font-semibold leading-none tracking-[-0.015em] text-foreground sm:text-[27px]">
               Market board
             </h1>
-            <p className="mt-2 font-body text-[12.5px] italic leading-snug text-muted-foreground">
+            <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
               {new Date().toLocaleDateString("en-US", {
                 weekday: "long",
                 month: "long",
@@ -202,14 +202,13 @@ export default function Home() {
           <button
             onClick={() => loadQuotes(watchlist?.symbols || [])}
             disabled={syncing}
-            className="flex shrink-0 items-center gap-1.5 border border-border px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+            className="keycap flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-muted-foreground disabled:opacity-50"
           >
             <RefreshCw className={`h-3 w-3 ${syncing ? "animate-spin" : ""}`} />
             {syncing ? "Syncing" : "Refresh"}
           </button>
         </div>
-        <div className="mt-3 border-t-2 border-border" />
-        <div className="mt-[2px] border-t border-primary/25" />
+        <div className="mt-3 border-t border-border" />
       </div>
 
       {error && (
@@ -217,7 +216,7 @@ export default function Home() {
       )}
 
       {recentTriggers.length > 0 && (
-        <div className="mb-4 space-y-px overflow-hidden rounded-sm border border-primary/30">
+        <div className="mb-4 space-y-px overflow-hidden rounded-sm border border-primary/40">
           {recentTriggers.slice(0, 3).map((a) => (
             <div key={a.id} className="flex items-center justify-between gap-3 bg-primary/10 px-3.5 py-2">
               <span className="text-[12px] text-primary">
@@ -246,12 +245,12 @@ export default function Home() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Add ticker"
                 aria-label="Add ticker to watchlist"
-                className="num h-7 w-28 border border-border bg-card px-2 text-[11px] uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
+                className="num h-7 w-28 rounded-[3px] border border-border bg-card px-2 text-[11px] uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
               />
               <button
                 type="submit"
                 disabled={busy}
-                className="flex h-7 items-center gap-1 border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-50"
+                className="keycap flex h-7 items-center gap-1 px-2 text-[11px] text-muted-foreground disabled:opacity-50"
               >
                 <Plus className="h-3 w-3" /> Add
               </button>
@@ -275,7 +274,7 @@ export default function Home() {
                 Manage
               </Link>
             </div>
-            <div className="divide-y divide-border/70 overflow-hidden rounded-md border border-border bg-card">
+            <div className="panel divide-y divide-border/70 overflow-hidden">
               {alerts.length === 0 && (
                 <div className="px-3.5 py-6 text-center">
                   <p className="text-[12px] text-muted-foreground">No alerts yet.</p>
@@ -312,7 +311,7 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-md border border-border bg-card">
+          <div className="panel overflow-hidden">
             <div className="flex items-baseline justify-between border-b border-border px-3.5 py-2.5">
               <h2 className="title-hand flex items-center gap-1.5">
                 <Cpu className="h-3 w-3 text-primary/80" /> Device bridge
@@ -342,22 +341,22 @@ export default function Home() {
                   {(device?.symbols || watchlist?.symbols || []).length}
                 </span>
               </div>
-              <pre className="mt-1 overflow-x-auto rounded-sm border border-border bg-background/60 p-2 num text-[10px] leading-relaxed text-muted-foreground">
+              <pre className="mt-1 overflow-x-auto rounded-sm border border-border bg-secondary p-2 num text-[10px] leading-relaxed text-muted-foreground">
 {`{"d":[{"s":"NVDA","p":208.65,"c":3.26}]}`}
               </pre>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="border border-border bg-card px-3.5 py-3">
-              <div className="font-heading text-[13px] text-muted-foreground">Gainers</div>
-              <div className="num mt-1 flex items-center gap-1 text-[16px] text-up">
+            <div className="panel px-3.5 py-3">
+              <div className="label-xs">Gainers</div>
+              <div className="num mt-1.5 flex items-center gap-1 text-[18px] text-up">
                 <ArrowUpRight className="h-4 w-4" /> {gainers}
               </div>
             </div>
-            <div className="border border-border bg-card px-3.5 py-3">
-              <div className="font-heading text-[13px] text-muted-foreground">Losers</div>
-              <div className="num mt-1 flex items-center gap-1 text-[16px] text-down">
+            <div className="panel px-3.5 py-3">
+              <div className="label-xs">Losers</div>
+              <div className="num mt-1.5 flex items-center gap-1 text-[18px] text-down">
                 <ArrowDownRight className="h-4 w-4" /> {losers}
               </div>
             </div>

@@ -92,14 +92,13 @@ export default function Serial() {
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-16 pt-7 sm:px-8">
       <div className="mb-5">
-        <h1 className="font-heading text-[27px] leading-none tracking-tight text-foreground sm:text-[32px]">
+        <h1 className="font-heading text-[24px] font-semibold leading-none tracking-[-0.015em] text-foreground sm:text-[27px]">
           Serial console
         </h1>
-        <p className="mt-2 font-body text-[12.5px] italic leading-snug text-muted-foreground">
+        <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
           Read the board's log and type straight into it over USB. Chrome or Edge on a desktop.
         </p>
-        <div className="mt-3 border-t-2 border-border" />
-        <div className="mt-[2px] border-t border-primary/25" />
+        <div className="mt-3 border-t border-border" />
       </div>
 
       {!supported && (
@@ -205,7 +204,7 @@ export default function Serial() {
         {pushError && <span className="text-[11px] text-down">{pushError}</span>}
       </div>
 
-      <p className="mt-3 font-body text-[11.5px] italic text-muted-foreground">
+      <p className="mt-3 font-body text-[11.5px] text-muted-foreground">
         The browser asks which port to open the first time — on macOS pick the{" "}
         <span className="num not-italic">/dev/cu.usbmodem…</span> entry (it may read “USB JTAG/serial
         debug unit”), then Reconnect reuses it. On Linux, grant access first with{" "}

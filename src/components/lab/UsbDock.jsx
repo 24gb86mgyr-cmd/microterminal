@@ -70,7 +70,7 @@ export default function UsbDock({ serial }) {
           </p>
         )}
 
-        <div className="max-h-40 overflow-auto border border-border/70 bg-background/70 px-2 py-1.5">
+        <div className="max-h-40 overflow-auto rounded-sm border border-border/70 bg-secondary px-2 py-1.5">
           {tail.length === 0 ? (
             <p className="num text-[10px] text-muted-foreground">Port closed. No output.</p>
           ) : (

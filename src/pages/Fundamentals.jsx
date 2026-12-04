@@ -44,14 +44,13 @@ export default function Fundamentals() {
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-16 pt-7 sm:px-8">
       <div className="mb-5">
-        <h1 className="font-heading text-[27px] leading-none tracking-tight text-foreground sm:text-[32px]">
+        <h1 className="font-heading text-[24px] font-semibold leading-none tracking-[-0.015em] text-foreground sm:text-[27px]">
           Company fundamentals
         </h1>
-        <p className="mt-2 font-body text-[12.5px] italic leading-snug text-muted-foreground">
+        <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
           Basic financials from Finnhub — ratios, margins, growth and risk for one ticker at a time.
         </p>
-        <div className="mt-3 border-t-2 border-border" />
-        <div className="mt-[2px] border-t border-primary/25" />
+        <div className="mt-3 border-t border-border" />
       </div>
 
       <SymbolPicker
@@ -79,7 +78,7 @@ export default function Fundamentals() {
         <>
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="font-heading text-[18px] text-foreground">{data.symbol}</h2>
-            <span className="font-body text-[11.5px] italic text-muted-foreground">
+            <span className="font-body text-[11.5px] text-muted-foreground">
               fetched <span className="num not-italic">{fmtTime(data.updated_at)}</span>
             </span>
           </div>

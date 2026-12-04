@@ -46,6 +46,12 @@ module.exports = {
   			ring: 'hsl(var(--ring))',
   			up: 'hsl(var(--up))',
   			down: 'hsl(var(--down))',
+  			screen: {
+  				DEFAULT: 'hsl(var(--screen))',
+  				foreground: 'hsl(var(--screen-foreground))',
+  				muted: 'hsl(var(--screen-muted))'
+  			},
+  			alert: 'hsl(var(--alert))',
   			chart: {
   				'1': 'hsl(var(--chart-1))',
   				'2': 'hsl(var(--chart-2))',
@@ -95,7 +101,7 @@ module.exports = {
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out',
-  			marquee: 'marquee 70s linear infinite'
+  			marquee: 'marquee 190s linear infinite'
   		}
   	}
   },

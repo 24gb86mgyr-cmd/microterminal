@@ -2,8 +2,8 @@ import React, { useEffect, useRef } from "react";
 
 function lineClass(line) {
   if (line.startsWith(">")) return "text-primary";
-  if (line.startsWith("[")) return "text-muted-foreground";
-  return "text-foreground/90";
+  if (line.startsWith("[")) return "text-screen-muted";
+  return "text-screen-foreground/90";
 }
 
 export default function SerialLog({ lines }) {
@@ -17,10 +17,10 @@ export default function SerialLog({ lines }) {
   return (
     <div
       ref={boxRef}
-      className="h-[52vh] min-h-[240px] overflow-auto border border-border bg-card/70 p-3 font-mono text-[11.5px] leading-[1.6]"
+      className="h-[52vh] min-h-[240px] overflow-auto rounded-sm border border-border bg-screen p-3 font-mono text-[11.5px] leading-[1.6]"
     >
       {lines.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="text-screen-muted">
           Nothing yet. Plug in the board, open its port, and the device output lands here.
         </p>
       ) : (

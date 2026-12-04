@@ -3,10 +3,10 @@ import { CornerDownLeft, Eraser } from "lucide-react";
 
 const TONES = {
   in: "text-primary",
-  out: "text-foreground",
-  s3: "text-primary/80",
-  err: "text-down",
-  sys: "text-muted-foreground",
+  out: "text-screen-foreground/90",
+  s3: "text-primary/75",
+  err: "text-alert",
+  sys: "text-screen-muted",
 };
 
 const QUICK = ["HELP", "HEALTH", "CHRONOS", "USB CHECK", "BRIDGE HISTORY", "FLOW TANKERS"];
@@ -62,7 +62,7 @@ export default function CommandTerminal({ entries, run, busy, clear }) {
             type="button"
             disabled={busy}
             onClick={() => run(command)}
-            className="num border border-border px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+            className="keycap num px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-muted-foreground disabled:opacity-40"
           >
             {command}
           </button>
@@ -77,9 +77,9 @@ export default function CommandTerminal({ entries, run, busy, clear }) {
         </button>
       </div>
 
-      <div className="h-[420px] overflow-auto bg-background/70 px-3 py-2">
+      <div className="h-[420px] overflow-auto bg-screen px-3 py-2">
         {entries.length === 0 && (
-          <p className="num text-[11px] text-muted-foreground">Console cleared. Type HELP.</p>
+          <p className="num text-[11px] text-screen-muted">Console cleared. Type HELP.</p>
         )}
         {entries.map((entry) => (
           <div
@@ -89,7 +89,7 @@ export default function CommandTerminal({ entries, run, busy, clear }) {
             {entry.text}
           </div>
         ))}
-        {busy && <div className="num text-[11px] text-muted-foreground">…</div>}
+        {busy && <div className="num text-[11px] text-screen-muted">…</div>}
         <div ref={endRef} />
       </div>
 
@@ -103,12 +103,12 @@ export default function CommandTerminal({ entries, run, busy, clear }) {
           aria-label="Lab command"
           autoComplete="off"
           spellCheck={false}
-          className="num h-8 min-w-0 flex-1 border border-border bg-background px-2 text-[11px] uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
+          className="num h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-secondary px-2 text-[11px] uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="flex h-8 shrink-0 items-center gap-1 border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+          className="keycap flex h-8 shrink-0 items-center gap-1 px-2 text-[11px] text-muted-foreground disabled:opacity-40"
         >
           <CornerDownLeft className="h-3 w-3" /> Run
         </button>

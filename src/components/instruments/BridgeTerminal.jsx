@@ -6,9 +6,9 @@ const QUICK = ["HELP", "PING", "INFO", "MEMORY"];
 
 const TONES = {
   in: "text-primary",
-  out: "text-foreground",
-  err: "text-down",
-  sys: "text-muted-foreground",
+  out: "text-screen-foreground/90",
+  err: "text-alert",
+  sys: "text-screen-muted",
 };
 
 export default function BridgeTerminal({ device }) {
@@ -88,13 +88,13 @@ export default function BridgeTerminal({ device }) {
         </button>
       </div>
 
-      <div className="h-56 overflow-auto bg-background/70 px-3 py-2">
+      <div className="h-56 overflow-auto bg-screen px-3 py-2">
         {lines.map((line) => (
           <div key={line.id} className={`num whitespace-pre-wrap break-words text-[11px] leading-relaxed ${TONES[line.tone]}`}>
             {line.text}
           </div>
         ))}
-        {busy && <div className="num text-[11px] text-muted-foreground">…</div>}
+        {busy && <div className="num text-[11px] text-screen-muted">…</div>}
       </div>
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-border px-3 py-2">
@@ -104,12 +104,12 @@ export default function BridgeTerminal({ device }) {
           onChange={(event) => setInput(event.target.value)}
           placeholder="Type a command"
           aria-label="Bridge command"
-          className="num h-8 min-w-0 flex-1 border border-border bg-background px-2 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
+          className="num h-8 min-w-0 flex-1 rounded-[3px] border border-border bg-secondary px-2 text-[11px] text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary/30"
         />
         <button
           type="submit"
           disabled={busy || !input.trim()}
-          className="flex h-8 shrink-0 items-center gap-1 border border-border px-2 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary disabled:opacity-40"
+          className="keycap flex h-8 shrink-0 items-center gap-1 px-2 text-[11px] text-muted-foreground disabled:opacity-40"
         >
           <CornerDownLeft className="h-3 w-3" /> Run
         </button>

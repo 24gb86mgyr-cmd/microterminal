@@ -12,24 +12,24 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
 
   if (!rows.length) {
     return (
-      <div className="rounded-md border border-border bg-card px-4 py-10 text-center">
+      <div className="panel px-4 py-10 text-center">
         <p className="text-[13px] text-muted-foreground">Your watchlist is empty. Add a ticker to start tracking.</p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-md border border-border">
+    <div className="panel overflow-hidden">
       <table className="w-full border-collapse">
         <thead>
-          <tr className="border-b border-border bg-card/60">
-            <th className="px-4 py-2.5 text-left font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">Symbol</th>
-            <th className="px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">Last</th>
-            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground sm:table-cell">Chg</th>
-            <th className="px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground">%</th>
-            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground lg:table-cell">Day range</th>
-            <th className="hidden px-2 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground lg:table-cell">Vol</th>
-            <th className="hidden px-4 py-2.5 text-right font-body text-[10.5px] uppercase tracking-[0.08em] text-muted-foreground sm:table-cell">Trend</th>
+          <tr className="border-b border-border bg-secondary">
+            <th className="label-xs px-4 py-2.5 text-left">Symbol</th>
+            <th className="label-xs px-2 py-2.5 text-right">Last</th>
+            <th className="label-xs hidden px-2 py-2.5 text-right sm:table-cell">Chg</th>
+            <th className="label-xs px-2 py-2.5 text-right">%</th>
+            <th className="label-xs hidden px-2 py-2.5 text-right lg:table-cell">Day range</th>
+            <th className="label-xs hidden px-2 py-2.5 text-right lg:table-cell">Vol</th>
+            <th className="label-xs hidden px-4 py-2.5 text-right sm:table-cell">Trend</th>
             <th className="w-8" />
           </tr>
         </thead>
@@ -64,13 +64,13 @@ export default function QuoteTable({ quotes = [], pending = [], onRemove }) {
                 <td className="px-4 py-3">
                   <Link
                     to={`/fundamentals?symbol=${encodeURIComponent(q.symbol)}`}
-                    className="num text-[13px] font-medium tracking-wide text-foreground hover:text-primary hover:underline"
+                    className="num text-[13px] font-medium tracking-wide text-foreground underline-offset-2 hover:text-primary hover:underline"
                   >
                     {q.symbol}
                   </Link>
                   <div className="mt-0.5 max-w-[150px] truncate text-[11px] text-muted-foreground">{q.name}</div>
                 </td>
-                <td className="px-2 py-3 text-right num text-[13px] text-primary">{fmtPrice(q.price)}</td>
+                <td className="px-2 py-3 text-right num text-[13px] text-foreground">{fmtPrice(q.price)}</td>
                 <td className={`hidden px-2 py-3 text-right num text-[12px] sm:table-cell ${up ? "text-up" : "text-down"}`}>
                   {fmtChange(q.change)}
                 </td>
