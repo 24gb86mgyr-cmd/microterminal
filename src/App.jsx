@@ -19,6 +19,7 @@ import Nfc from '@/pages/Nfc';
 import Power from '@/pages/Power';
 import Chronos from '@/pages/Chronos';
 import Lab from '@/pages/Lab';
+import Firmware from '@/pages/Firmware';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
           <Route path="/power" element={<Power />} />
           <Route path="/chronos" element={<Chronos />} />
           <Route path="/lab" element={<Lab />} />
+          <Route path="/firmware" element={<Firmware />} />
         </Route>
       </Route>
 
