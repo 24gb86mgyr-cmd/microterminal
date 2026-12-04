@@ -1,6 +1,9 @@
 import React from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
 import NfcGuardPanel from "@/components/instruments/NfcGuardPanel";
+import NfcWritePanel from "@/components/instruments/NfcWritePanel";
+import ProtocolCard from "@/components/instruments/ProtocolCard";
+import { PROTOCOLS } from "@/lib/protocols";
 import TelemetryCard from "@/components/instruments/TelemetryCard";
 import useDevice from "@/hooks/useDevice";
 import { fmtTime, isFresh } from "@/lib/format";
@@ -69,6 +72,10 @@ export default function Nfc() {
 
         <aside className="space-y-6">
           <NfcGuardPanel health={device?.telemetry?.health} reading={reading} />
+
+          <NfcWritePanel health={device?.telemetry?.health} />
+
+          <ProtocolCard protocol={PROTOCOLS.nfc} />
 
           <div className="rounded-md border border-border bg-card px-3.5 py-3">
             <div className="label-xs">Payload</div>

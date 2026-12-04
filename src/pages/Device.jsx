@@ -4,6 +4,7 @@ import CodeBlock from "@/components/device/CodeBlock";
 import FastPath from "@/components/device/FastPath";
 import NightHeronPanel from "@/components/device/NightHeronPanel";
 import NightHeronBuild from "@/components/device/NightHeronBuild";
+import C5BridgeCard from "@/components/instruments/C5BridgeCard";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
 import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
@@ -183,6 +184,8 @@ export default function Device() {
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[1.5fr_1fr]">
         <section className="min-w-0 space-y-6">
+          <C5BridgeCard device={device} />
+
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
               <h2 className="label-xs">Feed endpoint</h2>

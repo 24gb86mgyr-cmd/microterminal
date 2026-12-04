@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { INSTRUMENTS } from "@/lib/instruments";
+import NewsChyron from "@/components/market/NewsChyron";
 
 function marketState() {
   const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
@@ -24,7 +25,6 @@ const NAV = [
   { to: "/device", label: "Device" },
   { to: "/serial", label: "Serial" },
   { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },
-  { to: "/launcher", label: "Launcher", short: "LNCH" },
   { to: "/lab", label: "Lab", short: "LAB" },
   { to: "/firmware", label: "Firmware", short: "FWRM" },
 ];
@@ -81,7 +81,7 @@ function NavKeys({ className = "", compact = false }) {
   );
 }
 
-export default function TerminalHeader({ deviceOnline = false, signedOut = false }) {
+export default function TerminalHeader({ deviceOnline = false, signedOut = false, deviceKey }) {
   const state = marketState();
 
   return (
@@ -128,6 +128,8 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
 
         <NavKeys className="flex flex-wrap pb-2 sm:hidden" compact />
       </div>
+
+      <NewsChyron deviceKey={deviceKey} />
     </header>
   );
 }

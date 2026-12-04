@@ -1,21 +1,38 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 
-const KINDS = ["network", "power", "nfc", "chronos", "wexp", "health"];
+const KINDS = ["network", "power", "nfc", "chronos", "wexp", "health", "c5", "ble", "lora", "gnss"];
 const MAX_KEYS = 24;
 const MAX_STRING = 240;
 const MAX_LIST = 12;
 
-// Keep only flat, small values: the whole reading rides on one Device record.
-function clean(value) {
+// Keep only small values: the whole reading rides on one Device record. One level
+// of nesting is allowed so a scan can carry its device list.
+function clean(value, depth = 0) {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "boolean" || value === null) return value;
   if (typeof value === "string") return value.slice(0, MAX_STRING);
   if (Array.isArray(value)) {
     return value.slice(0, MAX_LIST).map((item) => {
+      if (item && typeof item === "object") {
+        return depth >= 1 ? null : clean(item, depth + 1);
+      }
       if (typeof item === "number") return Number.isFinite(item) ? item : null;
       if (typeof item === "boolean") return item;
       return typeof item === "string" ? item.slice(0, MAX_STRING) : null;
     });
+  }
+  if (value && typeof value === "object") {
+    if (depth >= 1) return undefined;
+    const out = {};
+    let keys = 0;
+    for (const [key, raw] of Object.entries(value)) {
+      if (keys >= 8) break;
+      const next = clean(raw, depth + 1);
+      if (next === undefined) continue;
+      out[String(key).slice(0, 24)] = next;
+      keys += 1;
+    }
+    return Object.keys(out).length ? out : undefined;
   }
   return undefined;
 }

@@ -5,8 +5,12 @@ export const INSTRUMENTS = [
   { n: "02", slug: "network", name: "Network", to: "/network" },
   { n: "03", slug: "wexp", name: "Wexp", to: "/wexp" },
   { n: "04", slug: "nfc", name: "NFC", to: "/nfc" },
+  { n: "05", slug: "ble", name: "BLE", to: "/ble" },
   { n: "06", slug: "power", name: "Power", to: "/power" },
+  { n: "07", slug: "lora", name: "LoRa", to: "/lora" },
+  { n: "08", slug: "gnss", name: "GNSS", to: "/gnss" },
   { n: "12", slug: "chronos", name: "Chronos", to: "/chronos" },
+  { n: "13", slug: "flows", name: "Flows", to: "/flows" },
 ];
 
 export function median(values) {

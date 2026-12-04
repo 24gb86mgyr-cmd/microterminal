@@ -3,7 +3,7 @@ import { makeDeviceKey } from "@/lib/format";
 
 export const DEFAULT_SYMBOLS = ["NVDA", "AAPL", "MSFT", "TSLA", "AMZN", "AMD"];
 
-// One device record backs both the firmware feed and the Launcher bridge.
+// One device record backs the firmware feed and the C5 bridge.
 export async function ensureDevice() {
   const page = await base44.entities.Device.list({ limit: 1 });
   const existing = (page.items || [])[0];
