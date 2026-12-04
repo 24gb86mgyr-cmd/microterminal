@@ -10,7 +10,7 @@ export default function AuthLayout({ title, subtitle, footer, children }) {
           <Image
             src={BRAND_LOCKUP}
             alt="Night Heron — field intelligence system"
-            className="mx-auto mb-5 w-[188px] max-w-[60vw] rounded-[2px] sm:w-[212px]"
+            className="mx-auto mb-6 w-[300px] max-w-[82vw] rounded-[2px] sm:w-[372px]"
           />
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{title}</h1>
           {subtitle && <p className="text-muted-foreground mt-2">{subtitle}</p>}
