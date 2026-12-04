@@ -83,9 +83,27 @@ float jsonFloat(const String &body, const char *key) {
   return body.substring(at).toFloat();
 }
 
+// Something on the glass from the first millisecond, so the board never looks dead.
+void splash(const char *title, const char *detail) {
+  auto &d = M5Cardputer.Display;
+  d.fillScreen(TFT_BLACK);
+  d.setTextSize(2);
+  d.setCursor(6, 10);
+  d.setTextColor(TFT_ORANGE);
+  d.print(title);
+  d.setTextSize(1);
+  d.setCursor(6, 36);
+  d.setTextColor(TFT_LIGHTGREY);
+  d.print(detail);
+  d.setCursor(6, d.height() - 14);
+  d.setTextColor(TFT_DARKGREY);
+  d.print("serial 115200 - HELP");
+}
+
 void connectWifi() {
   if (WiFi.status() == WL_CONNECTED) return;
   lastWifiTry = millis();
+  splash("NIGHT HERON", WIFI_SSID);
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   uint32_t started = millis();
@@ -93,8 +111,10 @@ void connectWifi() {
   if (WiFi.status() == WL_CONNECTED) {
     Serial.print("[wifi] connected ");
     Serial.println(WiFi.localIP());
+    splash("NIGHT HERON", WiFi.localIP().toString().c_str());
   } else {
     Serial.println("[wifi] not connected - check WIFI_SSID and WIFI_PASS");
+    splash("WIFI FAILED", "check SSID + password in sketch");
   }
 }
 
@@ -325,6 +345,7 @@ void setup() {
   M5Cardputer.begin(cfg);
   M5Cardputer.Display.setRotation(1);
   M5Cardputer.Display.setBrightness(80);
+  splash("NIGHT HERON", "booting...");
   Serial.println();
   Serial.println("[nightheron] NIGHT HERON firmware ready");
   Serial.println("[nightheron] type HELP for commands");
