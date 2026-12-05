@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import ExportForm from "@/components/firmware/ExportForm";
 import ExportFiles from "@/components/firmware/ExportFiles";
+import ReleaseList from "@/components/firmware/ReleaseList";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { Terminal } from "lucide-react";
@@ -72,8 +73,8 @@ export default function Firmware() {
         <div>
           <h1 className="font-heading text-[22px] font-medium tracking-tight">Firmware export</h1>
           <p className="mt-1 max-w-[70ch] text-[12.5px] leading-relaxed text-muted-foreground">
-            One package per build: the sketch with this desk's tape, interval and network baked in, plus the script that
-            compiles it into the binary you flash.
+            Generate the sketch with this desk's tape, interval and network baked in, build it into a .bin, then publish
+            that binary here — every Cardputer downloads the same stable file from this page.
           </p>
         </div>
         <span className="flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-[10px] tracking-[0.12em] text-muted-foreground">
@@ -98,28 +99,35 @@ export default function Firmware() {
 
         <div className="min-w-0 space-y-4">
           <div className="rounded-md border border-border bg-card px-3.5 py-3">
-            <div className="label-xs">Where the .bin comes from</div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              The ESP32 compiler cannot run in a browser, so the binary is produced by{" "}
-              <span className="num not-italic text-foreground">flash.sh</span> on your machine: it writes the sketch,
-              compiles it, and leaves{" "}
-              <span className="num not-italic text-foreground">nightheron.ino.merged.bin</span> in the work directory,
-              printing the path and the esptool line to flash it. Keep that file — it is the build you can hand to
-              another Cardputer.
-            </p>
+            <div className="label-xs">How a binary gets here</div>
+            <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <li>
+                <span className="num not-italic text-foreground">1.</span> Generate the package, save{" "}
+                <span className="num not-italic text-foreground">flash.sh</span> beside it and run it — it compiles the
+                sketch and writes{" "}
+                <span className="num not-italic text-foreground">{(pkg && pkg.tag) || "<tag>"}.bin</span> with its
+                SHA-256.
+              </li>
+              <li>
+                <span className="num not-italic text-foreground">2.</span> Publish that file once. It is stored
+                privately and served from this page as a signed download, so every Cardputer takes the same build.
+              </li>
+            </ol>
             <p className="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">
-              Compiling in the Arduino IDE instead? Install the{" "}
-              <span className="num not-italic text-foreground">M5Cardputer</span> library (it pulls{" "}
+              The ESP32 compiler cannot run in a browser, so the binary always comes from the build script. Compiling
+              in the Arduino IDE instead? Install{" "}
+              <span className="num not-italic text-foreground">M5Cardputer</span> (it pulls{" "}
               <span className="num not-italic text-foreground">M5Unified</span> and{" "}
-              <span className="num not-italic text-foreground">M5GFX</span>) and pick the M5Stack Cardputer board —
-              otherwise the build stops at{" "}
-              <span className="num not-italic text-foreground">M5Cardputer.h: No such file or directory</span>.
+              <span className="num not-italic text-foreground">M5GFX</span>), pick the M5Stack Cardputer board, then
+              Sketch → Export Compiled Binary and publish the .bin here.
             </p>
           </div>
 
           <ExportFiles pkg={pkg} />
         </div>
       </div>
+
+      <ReleaseList defaultTag={pkg ? pkg.tag : ""} />
     </main>
   );
 }

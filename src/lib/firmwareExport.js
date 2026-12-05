@@ -39,7 +39,7 @@ export function buildSketch({ symbols, refreshSeconds, ssid, pass, tag, generate
     .replace('const char *WIFI_PASS = "your-password";', `const char *WIFI_PASS = ${cstr(pass)};`);
 }
 
-export function buildManifest({ symbols, refreshSeconds, ssid, deviceKey, feedUrl, tag, generatedAt }) {
+export function buildManifest({ symbols, refreshSeconds, ssid, deviceKey, feedUrl, tag, generatedAt, binName }) {
   return JSON.stringify(
     {
       tag,
@@ -58,7 +58,7 @@ export function buildManifest({ symbols, refreshSeconds, ssid, deviceKey, feedUr
         device_key_tail: deviceKey ? String(deviceKey).slice(-6) : null,
       },
       files: ["nightheron.ino", "flash.sh", "manifest.json"],
-      binary: "nightheron.ino.merged.bin",
+      binary: binName || "nightheron.bin",
     },
     null,
     2
@@ -70,9 +70,11 @@ export function buildExport(input) {
   const tag = exportTag(new Date(generatedAt));
   const settings = { ...input, tag, generatedAt };
   const sketch = buildSketch(settings);
+  const binName = `${tag}.bin`;
 
   return {
     tag,
+    binName,
     generatedAt,
     files: [
       {
@@ -82,12 +84,12 @@ export function buildExport(input) {
       },
       {
         name: "flash.sh",
-        code: buildFlashScript(sketch, { binOnly: true }),
-        note: "Installs the toolchain, compiles the sketch, and leaves the flashable binary behind.",
+        code: buildFlashScript(sketch, { binOnly: true, tag }),
+        note: `Installs the toolchain, compiles the sketch and writes ${binName} with its SHA-256 — publish that file below.`,
       },
       {
         name: "manifest.json",
-        code: buildManifest(settings),
+        code: buildManifest({ ...settings, binName }),
         note: "Provenance for the build — what it was generated from and when.",
       },
     ],

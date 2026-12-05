@@ -1,0 +1,98 @@
+{
+  "name": "FirmwareRelease",
+  "type": "object",
+  "properties": {
+    "tag": {
+      "type": "string",
+      "description": "Release tag, e.g. nh-20261205-184900"
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "stable",
+        "canary"
+      ],
+      "default": "canary",
+      "enumColors": [
+        "green",
+        "yellow"
+      ],
+      "description": "stable is the build devices should take; canary is unpublished or under test"
+    },
+    "firmware": {
+      "type": "string",
+      "description": "Firmware line the binary was built from, e.g. CLI6 Colony R04"
+    },
+    "binary_name": {
+      "type": "string",
+      "description": "File name of the compiled .bin as uploaded"
+    },
+    "binary_uri": {
+      "type": "string",
+      "description": "Private storage URI of the compiled binary"
+    },
+    "binary_bytes": {
+      "type": "number",
+      "description": "Size of the binary in bytes"
+    },
+    "checksum": {
+      "type": "string",
+      "description": "SHA-256 of the binary, computed on upload"
+    },
+    "notes": {
+      "type": "string",
+      "description": "What changed in this build"
+    },
+    "built_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the binary was compiled"
+    }
+  },
+  "required": [
+    "tag",
+    "binary_name",
+    "binary_uri"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
