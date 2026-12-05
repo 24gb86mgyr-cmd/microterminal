@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
 import InstrumentRack from "@/components/lab/InstrumentRack";
 import EarthDashboard from "@/components/lab/EarthDashboard";
+import BleConnectivityPanel from "@/components/lab/ble/BleConnectivityPanel";
 import LoraFlowPanel from "@/components/lab/lora/LoraFlowPanel";
 import CommandTerminal from "@/components/lab/CommandTerminal";
 import UsbDock from "@/components/lab/UsbDock";
@@ -54,6 +55,8 @@ export default function Lab() {
           checking={checking}
           onCheck={check}
         />
+
+        <BleConnectivityPanel device={device} />
 
         <LoraFlowPanel device={device} />
 
