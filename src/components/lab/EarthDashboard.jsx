@@ -38,7 +38,7 @@ export default function EarthDashboard() {
 
   return (
     <section className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Globe2 className="h-4 w-4 shrink-0 text-primary" />
           <h2 className="font-heading text-[15px] font-semibold uppercase tracking-[0.14em] text-foreground">
@@ -50,10 +50,10 @@ export default function EarthDashboard() {
         </div>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         <AreaBar area={area} onArea={setArea} />
 
-        <div className="grid min-w-0 items-stretch gap-4 lg:grid-cols-2">
+        <div className="grid min-w-0 items-stretch gap-2.5 lg:grid-cols-2">
           <TankerFlowPanel
             flow={flow}
             pressure={pressure}
@@ -64,7 +64,7 @@ export default function EarthDashboard() {
           <CommodityForecastPanel pressureIndex={pressure ? pressure.index : 0} />
         </div>
 
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 items-start gap-2.5 lg:grid-cols-3">
           <NoaaPanel area={area} />
           <div className="min-w-0 lg:col-span-2">
             <SentinelPanel area={area} />

@@ -64,7 +64,7 @@ export default function SentinelPanel({ area }) {
       )}
 
       {scenes.length > 0 && (
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {scenes.map((scene) => (
             <a
               key={scene.id}
@@ -101,7 +101,7 @@ export default function SentinelPanel({ area }) {
         </div>
       )}
 
-      <p className="mt-2 border-t border-border pt-2 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
+      <p className="mt-1.5 border-t border-border pt-1.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted-foreground">
         Copernicus Sentinel-2 L2A via AWS Earth Search STAC · cloud &lt; {data?.max_cloud ?? 40}% · preview opens the full
         scene thumbnail
       </p>
