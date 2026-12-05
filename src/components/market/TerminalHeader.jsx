@@ -99,10 +99,10 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
             <Image
               src={BRAND_MARK}
               alt="Night Heron"
-              className="h-9 w-9 shrink-0 rounded-[3px] border border-border"
+              className="h-9 w-9 shrink-0 rounded-md border border-border"
             />
             <span className="flex items-center gap-2">
-              <span className="font-heading text-[14px] font-semibold uppercase tracking-[0.2em] text-foreground">
+              <span className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground">
                 Night Heron
               </span>
               <span className="relative flex h-1.5 w-1.5">

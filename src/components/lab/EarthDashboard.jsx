@@ -41,7 +41,7 @@ export default function EarthDashboard() {
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Globe2 className="h-4 w-4 shrink-0 text-primary" />
-          <h2 className="font-heading text-[15px] font-semibold uppercase tracking-[0.14em] text-foreground">
+          <h2 className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground">
             Earth desk
           </h2>
           <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">

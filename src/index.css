@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,92 +6,92 @@
 
 @layer base {
   :root {
-    /* Aluminum chassis, white panels, one orange accent */
-    --background: 40 14% 92%;
-    --foreground: 0 0% 9%;
+    /* Cool neutral canvas, white surfaces, one refined accent */
+    --background: 220 20% 97%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 18 96% 45%;
-    --primary-foreground: 0 0% 8%;
-    --secondary: 40 12% 96%;
-    --secondary-foreground: 0 0% 12%;
-    --muted: 40 12% 95%;
-    --muted-foreground: 40 4% 42%;
-    --accent: 40 12% 94%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 4 78% 47%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 20 88% 44%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 96%;
+    --secondary-foreground: 222 40% 16%;
+    --muted: 220 16% 96%;
+    --muted-foreground: 215 16% 45%;
+    --accent: 220 16% 95%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 356 74% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 9% 84%;
-    --input: 40 9% 80%;
-    --ring: 18 96% 45%;
-    --up: 152 62% 27%;
-    --down: 4 76% 46%;
-    /* The little black instrument screens */
-    --screen: 0 0% 7%;
-    --screen-foreground: 40 20% 96%;
-    --screen-muted: 40 6% 62%;
+    --border: 220 16% 91%;
+    --input: 220 16% 88%;
+    --ring: 20 88% 44%;
+    --up: 158 70% 30%;
+    --down: 356 72% 47%;
+    /* The deep instrument screens */
+    --screen: 222 47% 11%;
+    --screen-foreground: 210 40% 98%;
+    --screen-muted: 215 20% 65%;
     --alert: 6 90% 66%;
-    --chart-1: 18 100% 50%;
-    --chart-2: 152 62% 30%;
-    --chart-3: 4 76% 48%;
-    --chart-4: 40 8% 40%;
-    --chart-5: 205 60% 42%;
-    --radius: 0.25rem;
-    --font-heading: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-    --font-body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
-    --font-display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+    --chart-1: 20 88% 50%;
+    --chart-2: 158 60% 32%;
+    --chart-3: 356 72% 50%;
+    --chart-4: 220 12% 45%;
+    --chart-5: 217 91% 60%;
+    --radius: 0.625rem;
+    --font-heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --font-display: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 9%;
-    --sidebar-primary: 18 100% 50%;
-    --sidebar-primary-foreground: 0 0% 8%;
-    --sidebar-accent: 40 12% 96%;
-    --sidebar-accent-foreground: 0 0% 9%;
-    --sidebar-border: 40 9% 84%;
-    --sidebar-ring: 18 100% 50%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 20 88% 44%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 16% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 16% 91%;
+    --sidebar-ring: 20 88% 44%;
   }
 
   .dark {
-    --background: 40 14% 92%;
-    --foreground: 0 0% 9%;
+    --background: 220 20% 97%;
+    --foreground: 222 47% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 9%;
+    --card-foreground: 222 47% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 9%;
-    --primary: 18 96% 45%;
-    --primary-foreground: 0 0% 8%;
-    --secondary: 40 12% 96%;
-    --secondary-foreground: 0 0% 12%;
-    --muted: 40 12% 95%;
-    --muted-foreground: 40 4% 42%;
-    --accent: 40 12% 94%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 4 78% 47%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 20 88% 44%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 16% 96%;
+    --secondary-foreground: 222 40% 16%;
+    --muted: 220 16% 96%;
+    --muted-foreground: 215 16% 45%;
+    --accent: 220 16% 95%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 356 74% 46%;
     --destructive-foreground: 0 0% 100%;
-    --border: 40 9% 84%;
-    --input: 40 9% 80%;
-    --ring: 18 96% 45%;
-    --up: 152 62% 27%;
-    --down: 4 76% 46%;
-    --screen: 0 0% 7%;
-    --screen-foreground: 40 20% 96%;
-    --screen-muted: 40 6% 62%;
+    --border: 220 16% 91%;
+    --input: 220 16% 88%;
+    --ring: 20 88% 44%;
+    --up: 158 70% 30%;
+    --down: 356 72% 47%;
+    --screen: 222 47% 11%;
+    --screen-foreground: 210 40% 98%;
+    --screen-muted: 215 20% 65%;
     --alert: 6 90% 66%;
-    --chart-1: 18 100% 50%;
-    --chart-2: 152 62% 30%;
-    --chart-3: 4 76% 48%;
-    --chart-4: 40 8% 40%;
-    --chart-5: 205 60% 42%;
+    --chart-1: 20 88% 50%;
+    --chart-2: 158 60% 32%;
+    --chart-3: 356 72% 50%;
+    --chart-4: 220 12% 45%;
+    --chart-5: 217 91% 60%;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 9%;
-    --sidebar-primary: 18 100% 50%;
-    --sidebar-primary-foreground: 0 0% 8%;
-    --sidebar-accent: 40 12% 96%;
-    --sidebar-accent-foreground: 0 0% 9%;
-    --sidebar-border: 40 9% 84%;
-    --sidebar-ring: 18 100% 50%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 20 88% 44%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 220 16% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 220 16% 91%;
+    --sidebar-ring: 20 88% 44%;
   }
 }
 
@@ -102,6 +102,8 @@
 
   html {
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -109,23 +111,23 @@
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.22);
+    background: hsl(var(--primary) / 0.16);
     color: hsl(var(--foreground));
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--border));
-    border: 3px solid hsl(var(--background));
+    background: hsl(var(--muted-foreground) / 0.28);
+    border: 2px solid hsl(var(--background));
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.6);
+    background: hsl(var(--muted-foreground) / 0.45);
   }
 }
 
@@ -137,12 +139,12 @@
     letter-spacing: -0.01em;
   }
 
-  /* Silk-screened legend under a control */
+  /* Micro legend above or beside a value */
   .label-xs {
     font-family: var(--font-mono);
-    font-size: 9.5px;
-    line-height: 1.2;
-    letter-spacing: 0.16em;
+    font-size: 10px;
+    line-height: 1.25;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     font-weight: 500;
     color: hsl(var(--muted-foreground));
@@ -152,13 +154,13 @@
     border-color: hsl(var(--border));
   }
 
-  /* Section heading: tight grotesk, sentence case, small */
+  /* Section heading: tight grotesk, sentence case */
   .title-hand {
     font-family: var(--font-heading);
-    font-size: 13px;
-    line-height: 1.25;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 13.5px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-transform: none;
     font-weight: 600;
     color: hsl(var(--foreground));
   }
@@ -167,33 +169,34 @@
     text-shadow: none;
   }
 
-  /* Panel: white face, hairline edge, a hair of lift */
+  /* Surface: white face, hairline edge, a soft lift */
   .panel {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
-    box-shadow: 0 1px 2px hsl(0 0% 0% / 0.035);
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.04), 0 6px 16px hsl(222 47% 11% / 0.03);
   }
 
-  /* Black instrument screen */
+  /* Deep instrument screen */
   .screen {
     background: hsl(var(--screen));
     color: hsl(var(--screen-foreground));
-    border-radius: 2px;
+    border-radius: calc(var(--radius) - 4px);
   }
 
-  /* Physical key */
+  /* Control */
   .keycap {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
-    border-radius: var(--radius);
-    box-shadow: 0 1px 0 hsl(0 0% 0% / 0.06);
-    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.06s, box-shadow 0.06s;
+    border-radius: calc(var(--radius) - 4px);
+    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.05);
+    transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.06s;
   }
 
   .keycap:hover {
-    border-color: hsl(var(--primary) / 0.55);
+    border-color: hsl(var(--primary) / 0.45);
     color: hsl(var(--foreground));
+    box-shadow: 0 1px 3px hsl(222 47% 11% / 0.08);
   }
 
   .keycap:active {
@@ -205,7 +208,7 @@
     background: hsl(var(--primary));
     border-color: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    box-shadow: 0 1px 0 hsl(var(--primary) / 0.45);
+    box-shadow: 0 1px 2px hsl(var(--primary) / 0.25);
   }
 
   .keycap-primary:hover {
