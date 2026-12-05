@@ -6,17 +6,17 @@ const STEPS = [
   {
     n: "1",
     title: "Arm on the device",
-    detail: "Press A on the NFC panel. The firmware opens exactly one operation for 30 seconds — the desk cannot do this remotely.",
+    detail: "Press BtnA on the NFC panel. The firmware opens exactly one write or emulation for 30 seconds — the desk cannot do this remotely.",
   },
   {
     n: "2",
     title: "Start one operation",
-    detail: "Run NFC WRITE TEST or NFC EMU TEST from the Lab. One operation per hold, then the guard closes itself.",
+    detail: "Run NFC WRITE <block> <hex>, NFC NDEF WRITE <text> or NFC EMU A|F from the Lab. One operation per hold, then the guard closes itself.",
   },
   {
     n: "3",
     title: "Confirm, then disarm",
-    detail: "NFC STATUS reports what happened. NFC CANCEL closes the session early; DEL on the device leaves and disarms.",
+    detail: "NFC INFO reports what happened. NFC CANCEL closes the session early; DEL on the device leaves and disarms.",
   },
 ];
 

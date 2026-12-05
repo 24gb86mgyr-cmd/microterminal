@@ -34,6 +34,8 @@ export const C5_BRIDGE = {
   ],
 };
 
+import { NFC_COMMANDS } from "@/lib/nfc";
+
 export const PROTOCOLS = {
   ble: {
     n: "05",
@@ -130,19 +132,15 @@ export const PROTOCOLS = {
     n: "04",
     title: "NFC",
     subtitle:
-      "NFC-A on the Grove reader: read-only scans, plus exactly one armed write or emulation per 30 second hold.",
-    status: "GROVE · NFC-A",
-    commands: [
-      { cmd: "NFC SCAN", detail: "Start a read-only scan. The UID and any NDEF text are kept." },
-      { cmd: "NFC STATUS", detail: "Result of the last scan, or the state of an armed operation." },
-      { cmd: "NFC NDEF", detail: "The decoded NDEF record from the last tag." },
-      { cmd: "NFC PROBE", detail: "Grove rail and cap ACK probe — run it after a brownout." },
-      { cmd: "NFC WRITE TEST", detail: "Writes the compiled test NDEF to an empty, formatted NTAG213." },
-      { cmd: "NFC EMU TEST", detail: "Emulates the original NDEF profile for 20 seconds." },
-      { cmd: "NFC CANCEL", detail: "Close the reader session and disarm." },
-    ],
+      "Full 13.56 MHz bench on the ST25R3916: ISO14443-A/B, ISO15693, FeliCa, ISO7816-4 APDU and NDEF, with NFC-A/NFC-F emulation behind a physical arm.",
+    status: "ST25R3916 · 13.56 MHz",
+    commands: NFC_COMMANDS.map((command) => ({
+      cmd: command.cmd,
+      detail: command.detail,
+    })),
     notes: [
-      "Arming is physical: press A on the device panel. The desk can start an operation inside that window, never widen it.",
+      "Arming is physical: press BtnA on the device panel. The desk can start one operation inside that 30 second window, never widen it.",
+      "Writes and emulation are the only armed verbs — scans, reads, dumps and APDUs stay read-only.",
       "The brownout is unresolved — keep brownout protection on and do not repeat writes back to back.",
     ],
   },

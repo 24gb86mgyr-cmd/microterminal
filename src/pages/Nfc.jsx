@@ -2,12 +2,14 @@ import React from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
 import NfcGuardPanel from "@/components/instruments/NfcGuardPanel";
 import NfcWritePanel from "@/components/instruments/NfcWritePanel";
+import NfcProtocolMatrix from "@/components/nfc/NfcProtocolMatrix";
+import NfcFirmwareCard from "@/components/nfc/NfcFirmwareCard";
 import ProtocolCard from "@/components/instruments/ProtocolCard";
-import { PROTOCOLS } from "@/lib/protocols";
 import TelemetryCard from "@/components/instruments/TelemetryCard";
+import { PROTOCOLS, protocolCurl } from "@/lib/protocols";
+import { NFC_SAMPLE } from "@/lib/nfc";
 import useDevice from "@/hooks/useDevice";
 import { fmtTime, isFresh } from "@/lib/format";
-import { telemetryCurl } from "@/lib/instruments";
 
 export default function Nfc() {
   const { device, loading } = useDevice();
@@ -27,50 +29,44 @@ export default function Nfc() {
     <InstrumentPage
       n="04"
       title="NFC"
-      subtitle="The last tag the reader saw: UID, tag family and whatever NDEF payload it carried."
-      status={reading ? "TAG ON FILE" : "NO READS"}
+      subtitle="Full 13.56 MHz bench: ISO14443-A/B, ISO15693, FeliCa, ISO7816-4 APDU, NDEF and card emulation on the ST25R3916."
+      status={reading ? "PICC ON FILE" : "NO READS"}
       statusTone={reading ? "up" : "muted"}
     >
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <TelemetryCard
-            title="Last tag"
+            title="Last operation"
             device={device}
             kind="nfc"
             fields={[
+              { label: "Protocol", value: (data) => data.protocol || "—", tone: "primary" },
+              { label: "UID", value: (data) => data.uid || "—" },
+              { label: "Type", value: (data) => data.type || "—" },
               {
-                label: "UID",
-                value: (data) => data.uid || "—",
-                tone: "primary",
+                label: "ATQA / SAK",
+                value: (data) => [data.atqa, data.sak].filter(Boolean).join(" / ") || "—",
               },
-              { label: "Family", value: (data) => data.type || "—" },
+              {
+                label: "Blocks",
+                value: (data) => (typeof data.blocks === "number" ? String(data.blocks) : "—"),
+              },
               {
                 label: "NDEF",
                 value: (data) => (data.ndef ? String(data.ndef).slice(0, 160) : "—"),
               },
-              {
-                label: "Reads",
-                value: (data) => (typeof data.reads === "number" ? String(data.reads) : "—"),
-              },
-              { label: "Read at", value: (data, source) => fmtTime(source?.at) },
+              { label: "APDU SW", value: (data) => data.apdu_sw || "—" },
               { label: "Operation", value: (data) => data.operation || "—" },
+              { label: "Read at", value: (data, source) => fmtTime(source?.at) },
             ]}
-            emptyHint="No tag has been posted yet. The reader hands its last scan to the telemetry endpoint, and the UID and payload land here."
-            curl={telemetryCurl(device?.device_key, "nfc", {
-              uid: "04:A2:19:5C:81:00:00",
-              type: "NTAG213",
-              ndef: "nightheron://tape/NVDA",
-              reads: 3,
-            })}
+            emptyHint="No operation has been posted yet. The reader hands each scan, read or APDU result to the telemetry endpoint, and it lands here."
+            curl={protocolCurl(device?.device_key, "nfc", NFC_SAMPLE)}
           />
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
-            Only the latest scan is kept on the device record — the reader is the history, not the dashboard. Link
-            status: {online ? "device polling" : "no recent ping"}.
-          </p>
+          <NfcProtocolMatrix />
         </div>
 
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <NfcGuardPanel health={device?.telemetry?.health} reading={reading} />
 
           <NfcWritePanel health={device?.telemetry?.health} />
@@ -85,11 +81,18 @@ export default function Nfc() {
               </p>
             ) : (
               <p className="mt-2 text-[12px] text-muted-foreground">
-                {reading ? "That tag carried no NDEF text." : "Nothing read yet."}
+                {reading ? "That operation carried no NDEF text." : "Nothing read yet."}
               </p>
             )}
+            <p className="mt-2 border-t border-border/60 pt-2 text-[10.5px] leading-relaxed text-muted-foreground">
+              Link status: {online ? "device polling" : "no recent ping"}.
+            </p>
           </div>
         </aside>
+      </div>
+
+      <div className="mt-6">
+        <NfcFirmwareCard deviceKey={device?.device_key} />
       </div>
     </InstrumentPage>
   );

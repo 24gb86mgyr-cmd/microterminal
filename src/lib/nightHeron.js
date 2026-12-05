@@ -22,7 +22,7 @@ export const NIGHT_HERON = {
   modes: [
     "STANDALONE — local command terminal",
     "WIRELESS EXPANDER — C5 network utilities, direct / read only",
-    "NFC — NFC-A test instruments, Grove",
+    "NFC — full 13.56 MHz protocol bench, Grove Port A",
     "LORA / GNSS — radio and positioning, RX / GNSS bench",
     "BLUETOOTH — passive BLE discovery",
     "DIAGNOSTICS — system, heap, uptime",
@@ -35,14 +35,14 @@ export const NIGHT_HERON = {
   live: [
     "HEALTH — reset reason, free heap, NFC guard, instrument states",
     "CHRONOS — boot-relative microseconds and last C5 frame timing",
-    "NFC — read-only scans, one armed test write or emulation per hold",
+    "NFC — ISO14443-A/B, ISO15693, FeliCa, APDU, NDEF; writes and emulation armed per hold",
     "BLE / LORA / GNSS — bounded passive benches",
     "POWER — battery voltage as a raw ADC estimate",
     "C5 — v6.7 read-only TCP diagnostics",
   ],
   deferred: ["FILES — workspace reads stay on the desktop Lab", "MARKET — the desktop Lab owns quotes and news"],
   notes: [
-    "NFC is restricted by default: press A on the device panel to arm exactly one operation for 30 seconds, then Enter reads, W writes the fixed test NDEF to an empty formatted NTAG213, E emulates it. C cancels, DEL leaves and disarms.",
+    "NFC is restricted by default: press BtnA on the device panel to arm exactly one write or emulation for 30 seconds. Enter scans and reads, W writes a block or the compiled NDEF, E emulates NFC-A or NFC-F. Scans, dumps and APDUs need no arm. C cancels, DEL leaves and disarms.",
     "The historical NFC brownout is unresolved. Keep brownout protection enabled and do not run NFC repeatedly if the device resets; probe I2C separately and check supply and cabling.",
     "Only the application partition is written by deploy.sh; it verifies the CLI4 and Instrument 03 manifests before the GO prompt. rollback.sh restores either baseline exactly.",
     "CHRONOS is boot-relative. It is not UTC and not exchange latency — the desk clock on this app is a separate measurement.",

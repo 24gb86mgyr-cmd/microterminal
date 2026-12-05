@@ -4,10 +4,10 @@ import { fmtTime } from "@/lib/format";
 import { NFC_HOLD_MS } from "@/lib/lab";
 
 const STEPS = [
-  ["A", "Arm exactly one operation for 30 seconds"],
-  ["Enter", "Read the tag"],
-  ["W", "Write the fixed test NDEF to an empty formatted NTAG213"],
-  ["E", "Emulate the original test NDEF"],
+  ["BtnA", "Arm exactly one operation for 30 seconds"],
+  ["Enter", "Scan A/B/F/V and read the active PICC"],
+  ["W", "Write one block, or the compiled NDEF text, to the active tag"],
+  ["E", "Emulate the NFC-A or NFC-F profile"],
   ["C", "Cancel the session"],
   ["DEL", "Leave and disarm"],
 ];
