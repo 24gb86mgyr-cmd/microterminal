@@ -15,7 +15,7 @@ const PROBES = 3;
 
 export default function Wexp() {
   const { device, loading } = useDevice();
-  const shell = useSaShell();
+  const shell = useSaShell({ device });
   const [samples, setSamples] = useState([]);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState("");

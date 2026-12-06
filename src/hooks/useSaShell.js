@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import useSerialPort from "@/hooks/useSerialPort";
+import { isFresh } from "@/lib/format";
 import { SA_BANNER, SA_VERSION, runShellLine } from "@/lib/saConsole";
 
 const POLL_MS = 1400;
@@ -10,7 +11,7 @@ const QUEUE_NOTE_MS = 20000;
 // The shell: one session, two transports. A Cardputer on USB answers directly;
 // with no port open the same line is queued for the board and relayed through
 // the C5 bridge, which is always connected.
-export default function useSaShell() {
+export default function useSaShell({ device } = {}) {
   const serial = useSerialPort();
   const [entries, setEntries] = useState(() =>
     SA_BANNER.map((text, index) => ({ id: index, tone: index === 0 ? "head" : "sys", text }))
@@ -144,6 +145,7 @@ export default function useSaShell() {
     pending,
     relay,
     serial,
+    bridge: { online: isFresh(device?.last_seen, 120), lastSeen: device?.last_seen || null },
     clear: () => setEntries([]),
     version: SA_VERSION,
   };

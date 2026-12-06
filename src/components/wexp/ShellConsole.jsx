@@ -54,6 +54,7 @@ export default function ShellConsole({ shell }) {
     }
   }
 
+  const { bridge } = shell;
   const linkLabel = serial.connected ? "USB SESSION" : pending ? "RELAY · WAITING" : "C5 RELAY";
   const linkTone = serial.connected ? "border-up/45 text-up" : "border-primary/45 text-primary";
 
@@ -65,6 +66,17 @@ export default function ShellConsole({ shell }) {
           <span className={`h-1.5 w-1.5 ${serial.connected ? "bg-up" : "bg-primary"}`} />
           {linkLabel}
         </span>
+        {!serial.connected && (
+          <span
+            title={bridge.lastSeen ? `Last bridge heartbeat ${new Date(bridge.lastSeen).toLocaleString("en-US")}` : "No bridge heartbeat yet"}
+            className={`flex items-center gap-1.5 border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] ${
+              bridge.online ? "border-up/45 text-up" : "border-down/45 text-down"
+            }`}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${bridge.online ? "bg-up" : "bg-down"}`} />
+            C5 {bridge.online ? "LIVE" : "STALE"}
+          </span>
+        )}
         <span className="border border-border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] text-muted-foreground">
           {active ? `${active.n} ${active.name}` : "HIZ"}
         </span>
@@ -101,6 +113,11 @@ export default function ShellConsole({ shell }) {
         )}
         <div ref={endRef} />
       </div>
+
+      <p className="border-t border-border px-3 py-1.5 text-[10px] leading-relaxed text-muted-foreground">
+        Raw passthrough: any line the desk does not answer itself goes to the board unchanged. The C5 bridge polls the
+        queue every 2.5 s, so a session survives a mode change or a page reload.
+      </p>
 
       {serial.blocked && (
         <p className="border-t border-border px-3 py-2 text-[11px] text-muted-foreground">

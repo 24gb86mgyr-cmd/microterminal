@@ -35,6 +35,8 @@ export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST } = {}) {
 // C5 relay contract, UART1 115200 on Grove G1/G2:
 //   S3 -> C5 :  NET POST <path> <bytes>\\n<json body>
 //   C5 -> S3 :  #BODY <bytes>\\n<json>\\n#END
+// Paths: /functions/deviceShell (poll + reply) and /functions/deviceTelemetry
+// (a 15 s heartbeat, so the desk can prove the bridge is still up).
 // The C5 is the only part with a network stack. Nothing here opens Wi-Fi.
 
 #include <M5Cardputer.h>
@@ -51,6 +53,7 @@ HardwareSerial C5(1);
 uint32_t bridgeFrames = 0;
 uint32_t bridgeLast = 0;
 uint32_t bridgePolls = 0;
+uint32_t bridgeRtt = 0;
 
 int8_t cursor = 0;      // highlighted row in the mode menu
 int8_t active = 0;      // 1..25, 0 = no mode selected
@@ -96,9 +99,9 @@ void bridgeTick() {
 
 // One request through the C5. The relay frames the body so the S3 never has to
 // parse chunked HTTP on a 115200 line.
-bool c5Request(const char *op, const String &body, String &out) {
+bool c5Post(const char *path, const String &body, String &out) {
   bridgePolls++;
-  C5.printf("NET POST /functions/deviceShell?key=%s&op=%s %u\\n", DEVICE_KEY, op, (unsigned)body.length());
+  C5.printf("NET POST %s %u\\n", path, (unsigned)body.length());
   if (body.length()) C5.print(body);
   C5.flush();
 
@@ -270,7 +273,8 @@ String runVerb(const String &raw) {
   }
   if (upper == "BRIDGE" || upper == "C5") {
     uint32_t age = bridgeLast ? (millis() - bridgeLast) / 1000 : 0;
-    return String("C5 bridge up - frames ") + bridgeFrames + " - last " + age + "s ago - polls " + bridgePolls;
+    return String("C5 bridge up - frames ") + bridgeFrames + " - last " + age + "s ago - polls " + bridgePolls +
+           " - rtt " + bridgeRtt + "ms";
   }
   if (upper == "STATUS") {
     String mode = active ? String(active) + " " + MODE_NAMES[active - 1] : "menu (HIZ)";
@@ -331,7 +335,7 @@ void shellPoll() {
 
   String body = String("{\\"key\\":\\"") + DEVICE_KEY + "\\",\\"op\\":\\"poll\\"}";
   String reply;
-  if (!c5Request("poll", body, reply)) return;
+  if (!c5Post("/functions/deviceShell", body, reply)) return;
 
   String id = jsonField(reply, "id");
   String text = jsonField(reply, "text");
@@ -346,7 +350,20 @@ void shellPoll() {
   String rb = String("{\\"key\\":\\"") + DEVICE_KEY + "\\",\\"op\\":\\"reply\\",\\"id\\":\\"" + id +
               "\\",\\"output\\":\\"" + jsonEscape(out) + "\\"}";
   String ack;
-  c5Request("reply", rb, ack);
+  c5Post("/functions/deviceShell", rb, ack);
+}
+
+// A heartbeat every 15 s is what makes the bridge persistent in practice: the
+// WEXP shell shows C5 LIVE while these land and C5 STALE the moment they stop,
+// so a dropped link is visible before a command is ever typed.
+void heartbeat() {
+  static uint32_t last = 0;
+  if (millis() - last < 15000) return;
+  last = millis();
+  uint32_t started = millis();
+  String body = String("{\\"key\\":\\"") + DEVICE_KEY + "\\",\\"kind\\":\\"wexp\\",\\"payload\\":{\\"status\\":\\"online\\",\\"target\\":\\"c5\\",\\"firmware\\":\\"" + SA_VERSION + "\\"}}";
+  String out;
+  if (c5Post("/functions/deviceTelemetry", body, out)) bridgeRtt = millis() - started;
 }
 
 void setup() {
@@ -369,6 +386,7 @@ void loop() {
   pollSerial();
   bridgeTick();
   shellPoll();
+  heartbeat();
   delay(10);
 }
 `;
