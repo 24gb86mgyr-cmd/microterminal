@@ -3,7 +3,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 // The shell relay: the desk queues a line, the board polls for it, the board
 // answers, the desk reads the answer back. The board never has to be reachable
 // from the internet — it only ever makes outbound polls through the C5 bridge.
-const MAX_TEXT = 120;
+const MAX_TEXT = 240;
 const MAX_OUTPUT = 4000;
 const MAX_IDS = 12;
 

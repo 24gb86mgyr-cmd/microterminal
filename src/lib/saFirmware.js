@@ -87,7 +87,8 @@ String jsonEscape(const String &in) {
   for (uint16_t i = 0; i < in.length() && out.length() < 1200; i++) {
     char c = in[i];
     if (c == '"' || c == '\\\\') out += '\\'';
-    else if (c == '\\n' || c == '\\r') out += ' ';
+    else if (c == '\\n') out += "\\\\n";
+    else if (c == '\\r') continue;
     else out += c;
   }
   return out;
@@ -156,6 +157,45 @@ String headline;
 String headlineSrc;
 int16_t scrollX = 0;
 uint32_t lastScroll = 0;
+
+// ------------------------------------------------------------------ the mesh
+// R02.2 exposes one mesh console contract to the desk. The radio adapter is
+// linked at build time: Meshtastic (SX1262 + protobuf framing) or MeshCore
+// (companion framing). Without an adapter every verb answers honestly instead
+// of pretending a frame left the board.
+//
+//   MESH SYNC <proto> | MESH STATUS | MESH DRAIN
+//   MESH SEND CH <n> <text> | MESH SEND DM <node> <text>
+//
+// The adapter implements the weak hooks below and calls meshInbound() for every
+// frame it hears. Nothing here claims a delivery it did not see.
+const char *MESH_HELP = "MESH SYNC <proto> | STATUS | DRAIN | SEND CH <n> <text> | SEND DM <node> <text>";
+String meshProto = "meshtastic";
+String meshRadio = "not linked";
+String meshRx = "";
+uint32_t meshSeq = 0;
+
+__attribute__((weak)) bool meshReady() { return false; }
+__attribute__((weak)) uint8_t meshChannels() { return 0; }
+__attribute__((weak)) String meshChannelName(uint8_t i) { return String("ch") + (unsigned)i; }
+__attribute__((weak)) uint8_t meshNodes() { return 0; }
+__attribute__((weak)) String meshNodeLine(uint8_t i) { return String(""); }
+__attribute__((weak)) bool meshSendChannel(uint8_t ch, const String &text) { return false; }
+__attribute__((weak)) bool meshSendDirect(const String &node, const String &text) { return false; }
+
+// One heard frame. The desk reads it live on USB and drains the same queue when
+// the C5 bridge is the only transport.
+void meshInbound(const String &line) {
+  if (meshRx.length() > 1200) meshRx = "";
+  meshRx += line + "\\n";
+  txWrite(line + "\\r\\n");
+}
+
+String meshStatusLine() {
+  return String("mesh ") + (meshReady() ? "ok" : "idle") + " - proto " + meshProto +
+         " - adapter " + (meshReady() ? "linked" : "missing") + " - radio " + meshRadio +
+         " - nodes " + (unsigned)meshNodes() + " - chans " + (unsigned)meshChannels();
+}
 
 float jsonNum(const String &body, const char *key) {
   String needle = String("\\"") + key + "\\"";
@@ -487,7 +527,7 @@ String runVerb(const String &raw) {
   if (!upper.length()) return "";
 
   if (upper == "HELP" || upper == "?") {
-    return "HELP | MODE | M <n> | TAPE | FEED | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
+    return "HELP | MODE | M <n> | TAPE | FEED | MESH SYNC | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
   }
   if (upper == "MODE" || upper == "MODES") {
     String out = "Select mode:";
@@ -561,6 +601,64 @@ String runVerb(const String &raw) {
     return String("mode ") + n + " " + MODE_NAMES[n - 1];
   }
 
+  // The mesh console. One grammar for both protocols; the adapter decides what a
+  // frame looks like on the air, this only frames what the desk asked for.
+  if (upper.startsWith("MESH")) {
+    if (upper == "MESH STATUS") return meshStatusLine();
+
+    if (upper.startsWith("MESH SYNC")) {
+      String want = cmd.substring(9);
+      want.trim();
+      want.toLowerCase();
+      if (want == "meshtastic" || want == "meshcore") meshProto = want;
+      String out = meshStatusLine();
+      if (meshReady()) {
+        for (uint8_t i = 0; i < meshChannels(); i++) {
+          out += String("\\nMESH CH ") + (unsigned)i + " " + meshChannelName(i);
+        }
+        for (uint8_t i = 0; i < meshNodes(); i++) {
+          String row = meshNodeLine(i);
+          if (row.length()) out += "\\n" + row;
+        }
+      }
+      return out + "\\nMESH END";
+    }
+
+    if (upper == "MESH DRAIN") {
+      if (!meshRx.length()) return "MESH END";
+      String out = meshRx;
+      meshRx = "";
+      return out + "MESH END";
+    }
+
+    if (upper.startsWith("MESH SEND CH ")) {
+      String rest = cmd.substring(13);
+      int sp = rest.indexOf(' ');
+      if (sp <= 0) return "MESH ERR need a channel index and text";
+      int ch = rest.substring(0, sp).toInt();
+      String text = rest.substring(sp + 1);
+      if (!text.length()) return "MESH ERR empty message";
+      if (ch < 0 || ch > 7) return "MESH ERR channel out of range";
+      if (!meshReady()) return "MESH ERR adapter not linked";
+      if (!meshSendChannel((uint8_t)ch, text)) return "MESH ERR radio refused the frame";
+      return String("MESH ACK m") + (++meshSeq) + " accepted";
+    }
+
+    if (upper.startsWith("MESH SEND DM ")) {
+      String rest = cmd.substring(13);
+      int sp = rest.indexOf(' ');
+      if (sp <= 0) return "MESH ERR need a node id and text";
+      String node = rest.substring(0, sp);
+      String text = rest.substring(sp + 1);
+      if (!text.length()) return "MESH ERR empty message";
+      if (!meshReady()) return "MESH ERR adapter not linked";
+      if (!meshSendDirect(node, text)) return "MESH ERR radio refused the frame";
+      return String("MESH ACK m") + (++meshSeq) + " accepted";
+    }
+
+    return String("MESH ERR unknown verb - ") + MESH_HELP;
+  }
+
   String tag = active ? MODE_NAMES[active - 1] : "HIZ";
   return String("[") + tag + "] " + cmd + " accepted - bridge up";
 }
@@ -588,7 +686,7 @@ void pollSerial() {
     char c = (char)Serial.read();
     if (c == '\\r') continue;
     if (c == '\\n') { handleLine(line); line = ""; }
-    else if (line.length() < 120) line += c;
+    else if (line.length() < 240) line += c;
   }
 }
 

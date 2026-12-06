@@ -25,6 +25,7 @@ const NAV = [
   { to: "/", label: "Market" },
   { to: "/device", label: "Device" },
   { to: "/serial", label: "Serial" },
+  { to: "/mesh", label: "Mesh", short: "MESH" },
   { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },
   { to: "/lab", label: "Lab", short: "LAB" },
   { to: "/firmware", label: "Firmware", short: "FWRM" },
@@ -43,7 +44,7 @@ function NavKeys({ className = "", compact = false }) {
           {({ isActive }) => (
             <>
               <span
-                className={`text-[8px] tracking-normal ${
+                className={`text-[8px] tracking-normal ${compact ? "" : "hidden xl:inline"} ${
                   isActive ? "text-primary" : "text-muted-foreground/50 group-hover:text-primary"
                 }`}
               >
@@ -120,7 +121,7 @@ export default function TerminalHeader({ deviceOnline = false, signedOut = false
           <NavKeys className="hidden sm:flex" />
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="screen hidden items-center gap-1.5 px-2 py-1 md:flex">
+            <span className="screen hidden items-center gap-1.5 px-2 py-1 lg:flex">
               <span className={`h-1.5 w-1.5 rounded-full ${state.open ? "bg-up" : "bg-screen-muted"}`} />
               <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-screen-foreground">
                 NY {state.label}

@@ -22,6 +22,7 @@ import Ble from '@/pages/Ble';
 import Lora from '@/pages/Lora';
 import Gnss from '@/pages/Gnss';
 import Flows from '@/pages/Flows';
+import Mesh from '@/pages/Mesh';
 import Layout from '@/components/Layout';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
@@ -76,6 +77,7 @@ const AuthenticatedApp = () => {
           <Route path="/lora" element={<Lora />} />
           <Route path="/gnss" element={<Gnss />} />
           <Route path="/flows" element={<Flows />} />
+          <Route path="/mesh" element={<Mesh />} />
           <Route path="/power" element={<Power />} />
           <Route path="/chronos" element={<Chronos />} />
           <Route path="/lab" element={<Lab />} />
