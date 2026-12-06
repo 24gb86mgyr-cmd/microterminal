@@ -262,7 +262,7 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
           const rows = Object.entries(ALIASES)
             .filter(([alias]) => alias !== "?" && alias !== "LS")
             .map(([alias, name]) => `${alias} = ${name}`);
-          push("out", ["[FW] shortcuts · CLI6 R04", ...rows].join("\n"));
+          push("out", ["[FW] shortcuts · Unified R02.2", ...rows].join("\n"));
         } else if (upper === "DICT" || upper.startsWith("DICT ")) {
           const term = upper.slice(4).trim();
           const rows = DICT.filter(

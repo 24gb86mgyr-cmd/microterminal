@@ -1,10 +1,11 @@
-// Builds the Night Heron export package: the sketch with the desk's latest Lab
-// settings baked in, the script that compiles it into a flashable binary, and a
-// manifest recording what the build was made from.
+// Builds the Night Heron export package from the one firmware: the unified
+// R02.2 sketch (console, C5 bridge and the tape), the script that compiles it
+// into a flashable binary, and a manifest recording what the build was made
+// from. There is no second sketch to keep in step.
 
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { LAB_VERSION } from "@/lib/lab";
-import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
+import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
 import { buildFlashScript } from "@/lib/flashScript";
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
@@ -27,19 +28,13 @@ export function exportTag(date = new Date()) {
   )}${pad(date.getSeconds())}`;
 }
 
-const cstr = (value) => `"${String(value || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-
-export function buildSketch({ symbols, refreshSeconds, ssid, pass, tag, generatedAt }) {
-  const sketch = buildFirmware({ symbols: cleanSymbols(symbols), refreshSeconds: cleanRefresh(refreshSeconds) });
+export function buildSketch({ deviceKey, refreshSeconds, tag, generatedAt }) {
+  const sketch = buildSaFirmware({ deviceKey, refreshSeconds: cleanRefresh(refreshSeconds) });
   const head = `// NIGHT HERON export ${tag} · ${NIGHT_HERON.build} · generated ${generatedAt}`;
-
-  return sketch
-    .replace("// NIGHT HERON - single-file firmware for the M5Cardputer (ESP32-S3)", head)
-    .replace('const char *WIFI_SSID = "your-network";', `const char *WIFI_SSID = ${cstr(ssid)};`)
-    .replace('const char *WIFI_PASS = "your-password";', `const char *WIFI_PASS = ${cstr(pass)};`);
+  return `${head}\n${sketch}`;
 }
 
-export function buildManifest({ symbols, refreshSeconds, ssid, deviceKey, feedUrl, tag, generatedAt, binName }) {
+export function buildManifest({ symbols, refreshSeconds, deviceKey, feedUrl, tag, generatedAt, binName }) {
   return JSON.stringify(
     {
       tag,
@@ -51,7 +46,6 @@ export function buildManifest({ symbols, refreshSeconds, ssid, deviceKey, feedUr
       transport: NIGHT_HERON.protocol,
       desk: `Night Heron Lab ${LAB_VERSION}`,
       settings: {
-        wifi_ssid: ssid || null,
         symbols: cleanSymbols(symbols),
         refresh_seconds: cleanRefresh(refreshSeconds),
         feed_url: feedUrl || null,
@@ -80,7 +74,7 @@ export function buildExport(input) {
       {
         name: "nightheron.ino",
         code: sketch,
-        note: "Sketch with this desk's tape, refresh interval and WiFi baked in.",
+        note: "The one unified sketch — console, C5 bridge and tape — with this desk's key and refresh interval baked in.",
       },
       {
         name: "flash.sh",

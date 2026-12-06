@@ -7,7 +7,7 @@ import NightHeronBuild from "@/components/device/NightHeronBuild";
 import C5BridgeCard from "@/components/instruments/C5BridgeCard";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
-import { buildFirmware, TAPE_SYMBOLS } from "@/lib/taplineFirmware";
+import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
 import { Cpu, KeyRound, Plus, RefreshCw, X } from "lucide-react";
 
 const DEFAULT_SYMBOLS = TAPE_SYMBOLS;
@@ -145,7 +145,7 @@ export default function Device() {
   }
 
   const firmware = device
-    ? buildFirmware({ symbols: device.symbols, refreshSeconds: device.refresh_seconds || 15 })
+    ? buildSaFirmware({ deviceKey: device.device_key, refreshSeconds: device.refresh_seconds || 15 })
     : "";
 
   const curl = feedUrl ? `curl -s "${feedUrl}"` : "";

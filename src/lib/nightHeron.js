@@ -3,13 +3,13 @@
 // the operator's machine; this module is the runbook the app renders.
 
 export const NIGHT_HERON = {
-  version: "CLI6 · R04",
-  build: "CLI6 Colony R04",
+  version: "Unified · R02.2",
+  build: "Night Heron Unified R02.2",
   protocol: "CLI4 USB · 115200 8N1",
   env: "cardputer-adv",
   verified: "Instrument 03 · 20261203-160315",
   specs: [
-    { label: "Build", value: "CLI6 Colony R04" },
+    { label: "Build", value: "Night Heron Unified R02.2" },
     { label: "USB protocol", value: "CLI4 · 115200 8N1" },
     { label: "Board", value: "m5stack-stamps3 · 8 MB" },
     { label: "App slot", value: "0x10000 · 4 MB" },

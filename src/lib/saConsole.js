@@ -309,6 +309,8 @@ export const SA_SHELL = [
   ["HELP", "Every shell verb and every mode"],
   ["MODE", "Print the 25 mode menu"],
   ["M <n>", "Select a mode by number (1–25)"],
+  ["TAPE", "Tape state — symbols, feed age, first headline"],
+  ["FEED", "Read the feed now"],
   ["SCAN", "Run the scan verb of the active mode"],
   ["BRIDGE", "C5 link state, frames relayed, last frame age"],
   ["KEYS", "Key map — which key moves which way"],
@@ -333,6 +335,7 @@ export const SA_KEYS = [
   { key: "LEFT", cardputer: ",", action: "back / leave mode", axis: "horizontal −1" },
   { key: "RIGHT", cardputer: "/", action: "select / enter", axis: "horizontal +1" },
   { key: "ENTER", cardputer: "ENTER", action: "run the highlighted mode", axis: "confirm" },
+  { key: "T", cardputer: "T", action: "tape / mode menu", axis: "view" },
   { key: "ESC", cardputer: "`", action: "leave the active mode", axis: "back" },
 ];
 

@@ -6,92 +6,93 @@
 
 @layer base {
   :root {
-    /* Cool neutral canvas, white surfaces, one refined accent */
-    --background: 220 20% 97%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 20 88% 44%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 16% 96%;
-    --secondary-foreground: 222 40% 16%;
-    --muted: 220 16% 96%;
-    --muted-foreground: 215 16% 45%;
-    --accent: 220 16% 95%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 356 74% 46%;
+    /* The instrument runs in the dark: near-black violet surfaces, one
+       blacklight accent. This is the whole desk, not just the Lab. */
+    --background: 258 34% 6%;
+    --foreground: 258 40% 96%;
+    --card: 259 30% 10%;
+    --card-foreground: 258 40% 96%;
+    --popover: 259 30% 10%;
+    --popover-foreground: 258 40% 96%;
+    --primary: 268 92% 70%;
+    --primary-foreground: 258 40% 8%;
+    --secondary: 259 26% 15%;
+    --secondary-foreground: 258 36% 94%;
+    --muted: 259 24% 15%;
+    --muted-foreground: 258 18% 68%;
+    --accent: 268 42% 20%;
+    --accent-foreground: 258 40% 96%;
+    --destructive: 350 80% 64%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 16% 91%;
-    --input: 220 16% 88%;
-    --ring: 20 88% 44%;
-    --up: 158 70% 30%;
-    --down: 356 72% 47%;
+    --border: 259 26% 22%;
+    --input: 259 26% 24%;
+    --ring: 268 92% 70%;
+    --up: 158 62% 58%;
+    --down: 350 82% 68%;
     /* The deep instrument screens */
-    --screen: 222 47% 11%;
-    --screen-foreground: 210 40% 98%;
-    --screen-muted: 215 20% 65%;
-    --alert: 6 90% 66%;
-    --chart-1: 20 88% 50%;
-    --chart-2: 158 60% 32%;
-    --chart-3: 356 72% 50%;
-    --chart-4: 220 12% 45%;
-    --chart-5: 217 91% 60%;
+    --screen: 260 42% 4%;
+    --screen-foreground: 258 45% 97%;
+    --screen-muted: 258 16% 60%;
+    --alert: 12 92% 70%;
+    --chart-1: 268 92% 70%;
+    --chart-2: 158 62% 52%;
+    --chart-3: 350 82% 68%;
+    --chart-4: 258 20% 58%;
+    --chart-5: 200 90% 66%;
     --radius: 0.625rem;
     --font-heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-display: 'Inter', 'Helvetica Neue', Arial, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 20 88% 44%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 16% 96%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 220 16% 91%;
-    --sidebar-ring: 20 88% 44%;
+    --sidebar-background: 259 30% 10%;
+    --sidebar-foreground: 258 40% 96%;
+    --sidebar-primary: 268 92% 70%;
+    --sidebar-primary-foreground: 258 40% 8%;
+    --sidebar-accent: 259 26% 15%;
+    --sidebar-accent-foreground: 258 40% 96%;
+    --sidebar-border: 259 26% 22%;
+    --sidebar-ring: 268 92% 70%;
   }
 
   .dark {
-    --background: 220 20% 97%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 20 88% 44%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 16% 96%;
-    --secondary-foreground: 222 40% 16%;
-    --muted: 220 16% 96%;
-    --muted-foreground: 215 16% 45%;
-    --accent: 220 16% 95%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 356 74% 46%;
+    --background: 258 34% 6%;
+    --foreground: 258 40% 96%;
+    --card: 259 30% 10%;
+    --card-foreground: 258 40% 96%;
+    --popover: 259 30% 10%;
+    --popover-foreground: 258 40% 96%;
+    --primary: 268 92% 70%;
+    --primary-foreground: 258 40% 8%;
+    --secondary: 259 26% 15%;
+    --secondary-foreground: 258 36% 94%;
+    --muted: 259 24% 15%;
+    --muted-foreground: 258 18% 68%;
+    --accent: 268 42% 20%;
+    --accent-foreground: 258 40% 96%;
+    --destructive: 350 80% 64%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 16% 91%;
-    --input: 220 16% 88%;
-    --ring: 20 88% 44%;
-    --up: 158 70% 30%;
-    --down: 356 72% 47%;
-    --screen: 222 47% 11%;
-    --screen-foreground: 210 40% 98%;
-    --screen-muted: 215 20% 65%;
-    --alert: 6 90% 66%;
-    --chart-1: 20 88% 50%;
-    --chart-2: 158 60% 32%;
-    --chart-3: 356 72% 50%;
-    --chart-4: 220 12% 45%;
-    --chart-5: 217 91% 60%;
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 20 88% 44%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 16% 96%;
-    --sidebar-accent-foreground: 222 47% 11%;
-    --sidebar-border: 220 16% 91%;
-    --sidebar-ring: 20 88% 44%;
+    --border: 259 26% 22%;
+    --input: 259 26% 24%;
+    --ring: 268 92% 70%;
+    --up: 158 62% 58%;
+    --down: 350 82% 68%;
+    --screen: 260 42% 4%;
+    --screen-foreground: 258 45% 97%;
+    --screen-muted: 258 16% 60%;
+    --alert: 12 92% 70%;
+    --chart-1: 268 92% 70%;
+    --chart-2: 158 62% 52%;
+    --chart-3: 350 82% 68%;
+    --chart-4: 258 20% 58%;
+    --chart-5: 200 90% 66%;
+    --sidebar-background: 259 30% 10%;
+    --sidebar-foreground: 258 40% 96%;
+    --sidebar-primary: 268 92% 70%;
+    --sidebar-primary-foreground: 258 40% 8%;
+    --sidebar-accent: 259 26% 15%;
+    --sidebar-accent-foreground: 258 40% 96%;
+    --sidebar-border: 259 26% 22%;
+    --sidebar-ring: 268 92% 70%;
   }
 }
 
@@ -108,10 +109,15 @@
 
   body {
     @apply bg-background text-foreground font-body antialiased;
+    background-image:
+      radial-gradient(900px 420px at 10% -12%, hsl(268 92% 62% / 0.16), transparent 70%),
+      radial-gradient(720px 380px at 100% -4%, hsl(292 88% 60% / 0.1), transparent 72%);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.16);
+    background: hsl(var(--primary) / 0.3);
     color: hsl(var(--foreground));
   }
 
@@ -121,13 +127,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted-foreground) / 0.28);
+    background: hsl(var(--primary) / 0.28);
     border: 2px solid hsl(var(--background));
     border-radius: 999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.45);
+    background: hsl(var(--primary) / 0.45);
   }
 }
 
@@ -169,12 +175,12 @@
     text-shadow: none;
   }
 
-  /* Surface: white face, hairline edge, a soft lift */
+  /* Surface: dark face, hairline edge, a soft lift */
   .panel {
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
-    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.04), 0 6px 16px hsl(222 47% 11% / 0.03);
+    box-shadow: 0 1px 0 hsl(268 92% 70% / 0.05) inset, 0 12px 30px hsl(260 60% 2% / 0.5);
   }
 
   /* Deep instrument screen */
@@ -189,14 +195,14 @@
     background: hsl(var(--card));
     border: 1px solid hsl(var(--border));
     border-radius: calc(var(--radius) - 4px);
-    box-shadow: 0 1px 2px hsl(222 47% 11% / 0.05);
+    box-shadow: 0 1px 2px hsl(260 60% 2% / 0.5);
     transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s, transform 0.06s;
   }
 
   .keycap:hover {
-    border-color: hsl(var(--primary) / 0.45);
+    border-color: hsl(var(--primary) / 0.5);
     color: hsl(var(--foreground));
-    box-shadow: 0 1px 3px hsl(222 47% 11% / 0.08);
+    box-shadow: 0 1px 3px hsl(260 60% 2% / 0.6);
   }
 
   .keycap:active {
@@ -208,7 +214,7 @@
     background: hsl(var(--primary));
     border-color: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    box-shadow: 0 1px 2px hsl(var(--primary) / 0.25);
+    box-shadow: 0 1px 2px hsl(var(--primary) / 0.3);
   }
 
   .keycap-primary:hover {
@@ -218,9 +224,8 @@
   }
 }
 
-/* The Lab runs the instrument in the dark: near-black violet surfaces, one
-   blacklight accent. Every token class inside picks this up, so the panels,
-   terminals and tables stay in the same system as the rest of the desk. */
+/* The Lab keeps its own scope name so existing pages never regress; the desk
+   now runs the same tokens, so this block only adds the accent glow. */
 .lab-dark {
   --background: 258 34% 6%;
   --foreground: 258 40% 96%;
@@ -252,30 +257,9 @@
   --chart-3: 350 82% 68%;
   --chart-4: 258 20% 58%;
   --chart-5: 200 90% 66%;
-
-  background-color: hsl(var(--background));
-  background-image:
-    radial-gradient(900px 420px at 10% -12%, hsl(268 92% 62% / 0.16), transparent 70%),
-    radial-gradient(720px 380px at 100% -4%, hsl(292 88% 60% / 0.1), transparent 72%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
 }
 
 .lab-dark .panel,
 .lab-dark section {
   box-shadow: 0 1px 0 hsl(268 92% 70% / 0.06) inset, 0 12px 30px hsl(260 60% 2% / 0.55);
-}
-
-.lab-dark ::selection {
-  background: hsl(var(--primary) / 0.3);
-  color: hsl(var(--foreground));
-}
-
-.lab-dark ::-webkit-scrollbar-thumb {
-  background: hsl(var(--primary) / 0.28);
-  border-color: hsl(var(--background));
-}
-
-.lab-dark ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.45);
 }

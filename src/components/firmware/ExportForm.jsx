@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { FileDown, Wifi, X } from "lucide-react";
+import { FileDown, KeyRound, X } from "lucide-react";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { LAB_VERSION } from "@/lib/lab";
 import { cleanRefresh, cleanSymbols } from "@/lib/firmwareExport";
@@ -8,10 +8,10 @@ import { cleanRefresh, cleanSymbols } from "@/lib/firmwareExport";
 const field =
   "mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none";
 
-export default function ExportForm({ ssid, pass, refresh, symbols, feedUrl, onSsid, onPass, onRefresh, onGenerate }) {
+export default function ExportForm({ refresh, symbols, feedUrl, deviceKey, onRefresh, onGenerate }) {
   const tape = cleanSymbols(symbols);
   const seconds = cleanRefresh(refresh);
-  const ready = Boolean(ssid.trim() && pass.trim());
+  const ready = Boolean(deviceKey);
 
   return (
     <form
@@ -28,45 +28,19 @@ export default function ExportForm({ ssid, pass, refresh, symbols, feedUrl, onSs
 
       <div className="space-y-3 p-4">
         <label className="block">
-          <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Wifi className="h-3 w-3" /> WiFi network
-          </span>
-          <input
-            value={ssid}
-            onChange={(event) => onSsid(event.target.value)}
-            placeholder="network name"
-            aria-label="WiFi network name"
-            className={`${field} num`}
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-[11px] text-muted-foreground">WiFi password</span>
-          <input
-            value={pass}
-            onChange={(event) => onPass(event.target.value)}
-            type="password"
-            placeholder="password"
-            aria-label="WiFi password"
-            autoComplete="off"
-            className={`${field} num`}
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-[11px] text-muted-foreground">Refresh interval (seconds)</span>
+          <span className="text-[11px] text-muted-foreground">Feed interval (seconds)</span>
           <input
             value={refresh}
             onChange={(event) => onRefresh(event.target.value)}
             inputMode="numeric"
-            aria-label="Refresh interval in seconds"
+            aria-label="Feed interval in seconds"
             className={`${field} num`}
           />
         </label>
 
         <div className="border-t border-border/70 pt-3">
           <div className="flex items-baseline justify-between">
-            <span className="label-xs">Tape from the Lab</span>
+            <span className="label-xs">Tape on the board</span>
             <Link to="/device" className="font-mono text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
               EDIT
             </Link>
@@ -82,15 +56,24 @@ export default function ExportForm({ ssid, pass, refresh, symbols, feedUrl, onSs
             ))}
           </div>
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-            {tape.length} symbols · {seconds}s per symbol · Lab {LAB_VERSION}
+            {tape.length} symbols · {seconds}s per feed read · Lab {LAB_VERSION}
             {feedUrl ? ` · feed ${feedUrl.replace(/^https?:\/\//, "").split("/")[0]}` : ""}
           </p>
+        </div>
+
+        <div className="flex items-start gap-1.5 rounded-sm border border-border bg-secondary px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          <KeyRound className="mt-0.5 h-3 w-3 shrink-0 text-primary/80" />
+          <span>
+            {ready
+              ? "The device key is baked in — the C5 carries the network, so the board needs no WiFi credentials."
+              : "Save the device first: the board needs its device key to reach the feed."}
+          </span>
         </div>
 
         {!ready && (
           <p className="flex items-start gap-1.5 border-l-2 border-down/50 bg-down/10 px-2 py-1.5 text-[11px] leading-relaxed text-down">
             <X className="mt-0.5 h-3 w-3 shrink-0" />
-            Without the network and password the board boots and finds nothing.
+            Without a device key the board boots and finds nothing.
           </p>
         )}
 

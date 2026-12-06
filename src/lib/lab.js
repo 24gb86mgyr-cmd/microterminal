@@ -92,7 +92,8 @@ export const DICT = [
   { name: "C5 TIME", alias: "", detail: "Remote time" },
   { name: "C5 BRIDGE STATUS", alias: "", detail: "Remote bridge status" },
   { name: "MARKET STATUS", alias: "MKT", detail: "Desktop market guidance" },
-  { name: "TAPE", alias: "", detail: "Desktop ticker guidance" },
+  { name: "TAPE", alias: "", detail: "Tape state, feed age and first headline" },
+  { name: "FEED", alias: "", detail: "Read the device feed now" },
 ];
 
 export const ALIASES = {
@@ -175,6 +176,7 @@ export const S3_COMMANDS = [
   "C5 REMOTE INFO",
   "MARKET STATUS",
   "TAPE",
+  "FEED",
   "HEX",
   "DEC",
 ];

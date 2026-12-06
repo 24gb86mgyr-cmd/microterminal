@@ -10,7 +10,12 @@ import { SA_MODES, SA_VERSION } from "@/lib/saConsole";
 
 const DEFAULT_HOST = "micro-ticker-flow.base44.app";
 
-export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST } = {}) {
+// The tape symbols the desk offers as a starting point. The feed decides what
+// the board actually shows — this list never ships inside the sketch.
+export const TAPE_SYMBOLS = ["SPY", "QQQ", "DIA", "GLD", "CL=F", "BTC-USD", "ETH-USD", "IWM"];
+
+export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSeconds = 15 } = {}) {
+  const seconds = Math.min(3600, Math.max(10, Math.round(Number(refreshSeconds) || 15)));
   const names = SA_MODES.map((mode) => `"${mode.name}"`).join(", ");
   const buses = SA_MODES.map((mode) => `"${mode.bus}"`).join(", ");
   const key = String(deviceKey || "").trim() || "REPLACE_WITH_DEVICE_KEY";
@@ -48,6 +53,10 @@ const char *SA_VERSION = "${SA_VERSION}";
 const uint8_t MODE_COUNT = ${SA_MODES.length};
 const char *MODE_NAMES[MODE_COUNT] = {${names}};
 const char *MODE_BUSES[MODE_COUNT] = {${buses}};
+
+const uint32_t FEED_MS = ${seconds * 1000}UL;   // how often the tape asks the feed
+#define NH_VIOLET 0x7A1E                        // the desk's accent, RGB565
+#define NH_RULE 0x39E7                          // hairline under a section
 
 HardwareSerial C5(1);
 uint32_t bridgeFrames = 0;
@@ -124,6 +133,165 @@ void samplePower() {
   if (powerLast < powerMin) powerMin = powerLast;
   if (powerLast > powerMax) powerMax = powerLast;
   powerSamples++;
+}
+
+// ------------------------------------------------------------------ the tape
+// One firmware, one display. The board asks the endpoint the web tape reads
+// (deviceFeed) and renders the same fields in the same order: symbol, price,
+// change, then the headline the web chyron scrolls. Nothing is fetched from a
+// second source, so the desk and the board cannot show different numbers.
+struct TapeRow {
+  String sym;
+  float price;
+  float pct;
+};
+
+TapeRow tape[12];
+uint8_t tapeCount = 0;
+uint8_t tapePage = 0;
+bool tapeView = true;
+bool feedOk = false;
+uint32_t lastFeed = 0;
+String headline;
+String headlineSrc;
+int16_t scrollX = 0;
+uint32_t lastScroll = 0;
+
+float jsonNum(const String &body, const char *key) {
+  String needle = String("\\"") + key + "\\"";
+  int at = body.indexOf(needle);
+  if (at < 0) return 0.0f;
+  at = body.indexOf(':', at + (int)needle.length());
+  if (at < 0) return 0.0f;
+  return body.substring(at + 1).toFloat();
+}
+
+void parseFeed(const String &body) {
+  int at = body.indexOf("\\"d\\":[");
+  if (at < 0) return;
+  int end = body.indexOf(']', at);
+  String list = body.substring(at + 5, end);
+
+  uint8_t n = 0;
+  int pos = 0;
+  while (n < 12) {
+    int open = list.indexOf('{', pos);
+    if (open < 0) break;
+    int close = list.indexOf('}', open);
+    if (close < 0) break;
+    String obj = list.substring(open, close + 1);
+    String sym = jsonField(obj, "s");
+    float price = jsonNum(obj, "p");
+    if (sym.length() && price > 0.0f) {
+      tape[n].sym = sym;
+      tape[n].price = price;
+      tape[n].pct = jsonNum(obj, "c");
+      n++;
+    }
+    pos = close + 1;
+  }
+  if (n) tapeCount = n;
+  if (tapePage * 6 >= tapeCount) tapePage = 0;
+
+  int news = body.indexOf("\\"n\\":[");
+  if (news >= 0) {
+    int open = body.indexOf('{', news);
+    int close = open >= 0 ? body.indexOf('}', open) : -1;
+    if (open >= 0 && close > open) {
+      String item = body.substring(open, close + 1);
+      String h = jsonField(item, "h");
+      if (h.length()) {
+        headline = h;
+        headlineSrc = jsonField(item, "s");
+        scrollX = 0;
+      }
+    }
+  }
+  lastFeed = millis();
+  feedOk = true;
+}
+
+void drawChyron() {
+  auto &d = M5Cardputer.Display;
+  int cy = d.height() - 34;
+  d.fillRect(0, cy - 1, d.width(), 15, TFT_BLACK);
+  d.fillRect(0, cy, 26, 12, NH_VIOLET);
+  d.setCursor(2, cy + 1);
+  d.setTextColor(TFT_BLACK);
+  d.print("NEWS");
+  String line = headline.length() ? headline : "NEWS FEED IDLE - no headline yet";
+  if (headlineSrc.length()) line += " - " + headlineSrc;
+  d.setCursor(28 - scrollX, cy + 1);
+  d.setTextColor(TFT_LIGHTGREY);
+  d.print(line);
+}
+
+void drawTape() {
+  auto &d = M5Cardputer.Display;
+  d.fillScreen(TFT_BLACK);
+  d.setTextSize(1);
+
+  d.setCursor(2, 2);
+  d.setTextColor(NH_VIOLET);
+  d.print("NIGHT HERON");
+  d.setCursor(84, 2);
+  d.setTextColor(TFT_DARKGREY);
+  d.print("NH / TAPE");
+  d.setCursor(d.width() - 36, 2);
+  d.setTextColor(feedOk ? TFT_GREEN : TFT_DARKGREY);
+  if (feedOk) d.printf("%lus", (unsigned long)((millis() - lastFeed) / 1000));
+  else d.print("STALE");
+  d.drawFastHLine(0, 13, d.width(), NH_RULE);
+
+  if (!tapeCount) {
+    d.setCursor(2, 20);
+    d.setTextColor(TFT_DARKGREY);
+    d.print("waiting for the C5 feed...");
+  }
+  for (uint8_t i = 0; i < 6; i++) {
+    uint8_t at = tapePage * 6 + i;
+    if (at >= tapeCount) break;
+    int y = 17 + i * 12;
+    d.setCursor(2, y);
+    d.setTextColor(TFT_LIGHTGREY);
+    d.print(tape[at].sym);
+    d.setCursor(66, y);
+    d.setTextColor(TFT_WHITE);
+    d.printf("%9.2f", tape[at].price);
+    d.setCursor(150, y);
+    d.setTextColor(tape[at].pct >= 0 ? TFT_GREEN : TFT_RED);
+    d.printf("%+6.2f%%", tape[at].pct);
+  }
+
+  d.drawFastHLine(0, d.height() - 40, d.width(), NH_RULE);
+  drawChyron();
+
+  d.setCursor(2, d.height() - 12);
+  d.setTextColor(TFT_DARKGREY);
+  uint8_t pages = tapeCount ? (uint8_t)((tapeCount + 5) / 6) : 1;
+  d.printf("%u/%u tape   , / page   T menu", (unsigned)(tapePage + 1), (unsigned)pages);
+}
+
+void tickScroll() {
+  if (!tapeView) return;
+  if (millis() - lastScroll < 70) return;
+  lastScroll = millis();
+  String line = headline.length() ? headline : "NEWS FEED IDLE - no headline yet";
+  if (headlineSrc.length()) line += " - " + headlineSrc;
+  scrollX += 2;
+  if (scrollX > (int16_t)M5Cardputer.Display.textWidth(line) + 30) scrollX = 0;
+  drawChyron();
+}
+
+void feedPoll(bool force = false) {
+  static uint32_t last = 0;
+  if (!force && millis() - last < FEED_MS) return;
+  last = millis();
+  String body = String("{\\"key\\":\\"") + DEVICE_KEY + "\\"}";
+  String reply;
+  if (!c5Post("/functions/deviceFeed", body, reply)) { feedOk = false; return; }
+  parseFeed(reply);
+  if (tapeView) drawTape();
 }
 
 void bridgeBegin() {
@@ -278,6 +446,26 @@ void pollKeys() {
   if (!M5Cardputer.Keyboard.isPressed()) return;
   auto state = M5Cardputer.Keyboard.keysState();
 
+  // T toggles the tape and the mode menu. The tape is the boot screen: it shows
+  // exactly what the web tape scrolls.
+  for (auto key : state.keyList) {
+    if (key == 't' || key == 'T') {
+      tapeView = !tapeView;
+      menuOpen = !tapeView;
+      if (tapeView) drawTape(); else drawMenu();
+      return;
+    }
+  }
+
+  if (tapeView) {
+    uint8_t pages = tapeCount ? (uint8_t)((tapeCount + 5) / 6) : 1;
+    for (auto key : state.keyList) {
+      if (key == ';' || key == ',') { tapePage = (uint8_t)((tapePage + pages - 1) % pages); drawTape(); return; }
+      if (key == '.' || key == '/') { tapePage = (uint8_t)((tapePage + 1) % pages); drawTape(); return; }
+    }
+    return;
+  }
+
   if (state.del) { leaveMode(); return; }
 
   for (auto key : state.keyList) {
@@ -299,7 +487,7 @@ String runVerb(const String &raw) {
   if (!upper.length()) return "";
 
   if (upper == "HELP" || upper == "?") {
-    return "HELP | MODE | M <n> | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
+    return "HELP | MODE | M <n> | TAPE | FEED | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
   }
   if (upper == "MODE" || upper == "MODES") {
     String out = "Select mode:";
@@ -327,6 +515,16 @@ String runVerb(const String &raw) {
     return String("chip ESP32-S3 - flash ") + (ESP.getFlashChipSize() / 1024) + " KiB - heap " + (ESP.getFreeHeap() / 1024) + " KiB";
   }
   if (upper == "PING") return "PONG";
+  if (upper == "TAPE") {
+    String line = String("tape ") + tapeCount + " symbols - ";
+    line += feedOk ? String("feed ") + (unsigned long)((millis() - lastFeed) / 1000) + "s ago" : String("feed stale");
+    if (headline.length()) line += String(" - ") + headline;
+    return line;
+  }
+  if (upper == "FEED") {
+    feedPoll(true);
+    return String("feed ") + (feedOk ? "ok" : "failed") + " - " + tapeCount + " symbols";
+  }
 
   // One status verb per protocol. The desk sweeps these and judges each row on
   // the ok line, so a peripheral that is missing reports unavailable here
@@ -439,10 +637,13 @@ void setup() {
   M5Cardputer.Display.setRotation(1);
   M5Cardputer.Display.setBrightness(90);
 
+  M5Cardputer.Display.setTextWrap(false);
   banner();
   bridgeBegin();
   txWrite("sa> ");
-  drawMenu();
+  menuOpen = false;
+  tapeView = true;
+  drawTape();
   Serial.println("[sa] C5 bridge is the server: it stays connected in every mode");
 }
 
@@ -452,7 +653,9 @@ void loop() {
   pollSerial();
   bridgeTick();
   shellPoll();
+  feedPoll();
   heartbeat();
+  tickScroll();
   txFlush();
 
   static uint32_t powerTick = 0;

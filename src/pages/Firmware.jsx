@@ -12,8 +12,6 @@ export default function Firmware() {
   const [loading, setLoading] = useState(true);
   const [symbols, setSymbols] = useState([]);
   const [refresh, setRefresh] = useState("15");
-  const [ssid, setSsid] = useState("");
-  const [pass, setPass] = useState("");
   const [pkg, setPkg] = useState(null);
 
   useEffect(() => {
@@ -50,8 +48,6 @@ export default function Firmware() {
       buildExport({
         symbols,
         refreshSeconds: refresh,
-        ssid: ssid.trim(),
-        pass,
         deviceKey: device?.device_key,
         feedUrl,
       })
@@ -73,8 +69,8 @@ export default function Firmware() {
         <div>
           <h1 className="font-heading text-[22px] font-medium tracking-tight">Firmware export</h1>
           <p className="mt-1 max-w-[70ch] text-[12.5px] leading-relaxed text-muted-foreground">
-            Generate the sketch with this desk's tape, interval and network baked in, build it into a .bin, then publish
-            that binary here — every Cardputer downloads the same stable file from this page.
+            One firmware: console, C5 bridge and the tape, with this desk's key and interval baked in. Build it into a
+            .bin, then publish that binary here — every Cardputer downloads the same stable file from this page.
           </p>
         </div>
         <span className="flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-[10px] tracking-[0.12em] text-muted-foreground">
@@ -85,13 +81,10 @@ export default function Firmware() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
         <div className="min-w-0">
           <ExportForm
-            ssid={ssid}
-            pass={pass}
             refresh={refresh}
             symbols={symbols}
             feedUrl={feedUrl}
-            onSsid={setSsid}
-            onPass={setPass}
+            deviceKey={device?.device_key}
             onRefresh={setRefresh}
             onGenerate={generate}
           />

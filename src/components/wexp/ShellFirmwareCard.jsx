@@ -4,15 +4,19 @@ import { SA_KEYS, SA_VERSION, KEY_MAP_NOTE } from "@/lib/saConsole";
 import { buildSaFirmware } from "@/lib/saFirmware";
 
 export default function ShellFirmwareCard({ device }) {
-  const sketch = buildSaFirmware({ deviceKey: device?.device_key });
+  const sketch = buildSaFirmware({
+    deviceKey: device?.device_key,
+    refreshSeconds: device?.refresh_seconds || 15,
+  });
 
   return (
     <section className="overflow-hidden rounded-md border border-border bg-card">
       <div className="border-b border-border px-3.5 py-2.5">
         <h2 className="label-xs">Unified firmware · {SA_VERSION}</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          One sketch for the desk and the board: the 25-mode console, the Night Heron bridge and one status verb per
-          protocol. The C5 link opens in setup and is never closed, so a mode change cannot drop the relay.
+          One sketch for the desk and the board: the tape the web tape scrolls, the 25-mode console, the Night Heron
+          bridge and one status verb per protocol. The C5 link opens in setup and is never closed, so a mode change
+          cannot drop the relay.
         </p>
       </div>
 
