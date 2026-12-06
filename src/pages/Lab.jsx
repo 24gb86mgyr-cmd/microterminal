@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
+import BridgeRail from "@/components/lab/BridgeRail";
 import InstrumentRack from "@/components/lab/InstrumentRack";
 import EarthDashboard from "@/components/lab/EarthDashboard";
 import BleConnectivityPanel from "@/components/lab/ble/BleConnectivityPanel";
@@ -31,52 +32,58 @@ export default function Lab() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:px-8">
-        <div className="h-6 w-48 animate-pulse rounded-sm bg-secondary" />
-        <div className="mt-6 h-72 animate-pulse rounded-md border border-border bg-card" />
-      </main>
+      <div className="lab-dark min-h-screen">
+        <main className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:px-8">
+          <div className="h-6 w-48 animate-pulse rounded-sm bg-secondary" />
+          <div className="mt-6 h-72 animate-pulse rounded-md border border-border bg-card" />
+        </main>
+      </div>
     );
   }
 
   return (
-    <InstrumentPage
-      n="00"
-      title="Night Heron Lab"
-      subtitle="Build, explore and validate instruments before deploying to embedded hardware. One terminal, one command contract."
-      status={`LAB ${LAB_VERSION}`}
-      statusTone="up"
-    >
-      <div className="space-y-6">
-        <EarthDashboard />
+    <div className="lab-dark min-h-screen">
+      <InstrumentPage
+        n="00"
+        title="Night Heron Lab"
+        subtitle="Build, explore and validate instruments before deploying to embedded hardware. One terminal, one command contract."
+        status={`LAB ${LAB_VERSION}`}
+        statusTone="up"
+      >
+        <div className="space-y-6">
+          <BridgeRail device={device} />
 
-        <InstrumentRack
-          device={device}
-          serialConnected={serial.connected}
-          samples={samples}
-          checking={checking}
-          onCheck={check}
-        />
+          <EarthDashboard />
 
-        <BleConnectivityPanel device={device} />
+          <InstrumentRack
+            device={device}
+            serialConnected={serial.connected}
+            samples={samples}
+            checking={checking}
+            onCheck={check}
+          />
 
-        <LoraFlowPanel device={device} />
+          <BleConnectivityPanel device={device} />
 
-        <GnssTrackingPanel device={device} />
+          <LoraFlowPanel device={device} />
 
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[1.6fr_1fr]">
-          <CommandTerminal entries={entries} run={run} busy={busy} clear={clear} />
-          <div className="min-w-0 space-y-6">
-            <UsbDock serial={serial} />
-            <SessionLog entries={session} />
+          <GnssTrackingPanel device={device} />
+
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[1.6fr_1fr]">
+            <CommandTerminal entries={entries} run={run} busy={busy} clear={clear} />
+            <div className="min-w-0 space-y-6">
+              <UsbDock serial={serial} />
+              <SessionLog entries={session} />
+            </div>
           </div>
-        </div>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          C5 replies reach this console two ways: relayed through the S3 over USB, or as the last reading the firmware
-          posted to the telemetry endpoint — a browser cannot open a TCP socket to 10.0.0.92:2323 directly. Bridge
-          samples are recorded in this browser only, one heartbeat every 15 seconds while the Lab is open.
-        </p>
-      </div>
-    </InstrumentPage>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            C5 replies reach this console two ways: relayed through the S3 over USB, or as the last reading the firmware
+            posted to the telemetry endpoint — a browser cannot open a TCP socket to 10.0.0.92:2323 directly. Bridge
+            samples are recorded in this browser only, one heartbeat every 15 seconds while the Lab is open.
+          </p>
+        </div>
+      </InstrumentPage>
+    </div>
   );
 }

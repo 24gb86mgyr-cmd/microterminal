@@ -1,0 +1,89 @@
+{
+  "name": "ShellCommand",
+  "type": "object",
+  "properties": {
+    "device_id": {
+      "type": "string",
+      "description": "Device record the command was queued for"
+    },
+    "text": {
+      "type": "string",
+      "description": "Command line exactly as typed in the WEXP shell"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "sent",
+        "done",
+        "error"
+      ],
+      "default": "queued",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red"
+      ],
+      "description": "queued waits for the board, sent is in flight, done and error are terminal"
+    },
+    "output": {
+      "type": "string",
+      "description": "What the board printed for this command"
+    },
+    "sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the board picked the command up"
+    },
+    "done_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the reply came back"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

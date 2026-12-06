@@ -21,6 +21,8 @@ export function buildFirmware({ symbols = TAPE_SYMBOLS, refreshSeconds = 15 } = 
 // Board package: ESP32 by Espressif. Only library: M5Cardputer.
 // Quotes come straight from Yahoo Finance over HTTPS: no server, no API key.
 // Serial console at 115200: HELP, PING, TAPE, IDX, SYMS SPY,QQQ, REFRESH 30, RESET.
+// Keys: UP (;) and LEFT (,) page back, DOWN (.) and RIGHT (/) page forward.
+// UP/DOWN are vertical: they page the tape, they never move the selection sideways.
 // >>> Put your WiFi network and password in the two lines below <<<
 #include <M5Cardputer.h>
 #include <WiFi.h>
@@ -238,6 +240,29 @@ void applyTick() {
   tickMs = per;
 }
 
+// Keys, with the axes where they belong. UP (;) and LEFT (,) go back one page;
+// DOWN (.) and RIGHT (/) go forward. An earlier build wired UP to the right-hand
+// key and DOWN to the left-hand key, so the tape appeared to page sideways.
+void pollKeys() {
+  if (!M5Cardputer.Keyboard.isChange()) return;
+  if (!M5Cardputer.Keyboard.isPressed()) return;
+  uint8_t pages = symCount ? (symCount + ROWS - 1) / ROWS : 1;
+  if (pages < 2) return;
+  auto state = M5Cardputer.Keyboard.keysState();
+  for (auto key : state.keyList) {
+    if (key == ';' || key == ',') {          // UP / LEFT  -> previous page
+      page = (uint8_t)((page + pages - 1) % pages);
+      draw();
+      return;
+    }
+    if (key == '.' || key == '/') {          // DOWN / RIGHT -> next page
+      page = (uint8_t)((page + 1) % pages);
+      draw();
+      return;
+    }
+  }
+}
+
 void printTape() {
   for (uint8_t i = 0; i < symCount; i++) {
     if (rows[i].ok) {
@@ -373,6 +398,7 @@ void setup() {
 
 void loop() {
   M5Cardputer.update();
+  pollKeys();
   pollSerial();
 
   uint32_t now = millis();

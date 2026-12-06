@@ -341,6 +341,10 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
           await sendS3(command.slice(3).trim());
         } else if (S3_COMMANDS.includes(upper)) {
           await sendS3(command);
+        } else if (serial?.connected) {
+          // The merged console accepts far more verbs than the desk documents:
+          // anything unrecognised is handed to the board instead of being refused.
+          await sendS3(command);
         } else {
           fail(`${upper} is not in the supported command contract. Type HELP.`);
         }

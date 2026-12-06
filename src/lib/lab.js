@@ -1,6 +1,6 @@
 import { median, percentile } from "@/lib/instruments";
 
-export const LAB_VERSION = "0.11.0";
+export const LAB_VERSION = "0.12.0";
 
 export const HELP_TEXT = [
   "LOCAL   HELP · STATUS · DICT [term] · ALIASES · USB · SIM · BRIDGE HISTORY · FILES · MOAT SCORE · CLEAR",
@@ -11,6 +11,7 @@ export const HELP_TEXT = [
   "        APDU <hex> · NDEF · NDEF WRITE <text> · EMU [A|F] · P2P · CANCEL",
   "RADIO   BLE SCAN/STATUS/CANCEL · LORA INIT/RX/STATUS/STOP · GPS START/STATUS/STOP",
   "C5      WEXP STATUS · PING · INFO · VERSION · MEMORY · NETINFO · CHANNEL · UPTIME · CAPS",
+  "SHELL   Any board verb passes straight through while USB is open — M 5 · I2C SCAN · LORA RX · BRIDGE · KEYS",
   "MARKET  QUOTE <symbol> · NEWS",
   "COMPANY SEARCH <query> · PROFILE <symbol> · METRICS <symbol>",
   "PUBLIC  FLOW TANKERS · MACRO DFII10",
