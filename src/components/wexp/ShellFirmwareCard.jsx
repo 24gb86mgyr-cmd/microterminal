@@ -1,6 +1,6 @@
 import React from "react";
 import CodeBlock from "@/components/device/CodeBlock";
-import { SA_KEYS, KEY_MAP_NOTE } from "@/lib/saConsole";
+import { SA_KEYS, SA_VERSION, KEY_MAP_NOTE } from "@/lib/saConsole";
 import { buildSaFirmware } from "@/lib/saFirmware";
 
 export default function ShellFirmwareCard({ device }) {
@@ -9,10 +9,10 @@ export default function ShellFirmwareCard({ device }) {
   return (
     <section className="overflow-hidden rounded-md border border-border bg-card">
       <div className="border-b border-border px-3.5 py-2.5">
-        <h2 className="label-xs">Merged firmware · console + bridge</h2>
+        <h2 className="label-xs">Unified firmware · {SA_VERSION}</h2>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          One sketch: the 25-mode console above and the Night Heron bridge. The C5 link opens in setup and is never
-          closed, so a mode change cannot drop the relay.
+          One sketch for the desk and the board: the 25-mode console, the Night Heron bridge and one status verb per
+          protocol. The C5 link opens in setup and is never closed, so a mode change cannot drop the relay.
         </p>
       </div>
 
@@ -31,10 +31,10 @@ export default function ShellFirmwareCard({ device }) {
 
         <details className="rounded-sm border border-border">
           <summary className="cursor-pointer px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] text-muted-foreground">
-            sa-console.ino · {sketch.length.toLocaleString("en-US")} bytes
+            nightheron-unified.ino · {sketch.length.toLocaleString("en-US")} bytes
           </summary>
           <div className="border-t border-border p-2">
-            <CodeBlock code={sketch} filename="sa-console.ino" label="Copy sketch" />
+            <CodeBlock code={sketch} filename="nightheron-unified.ino" label="Copy sketch" />
           </div>
         </details>
       </div>

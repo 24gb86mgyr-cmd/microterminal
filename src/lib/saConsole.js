@@ -5,9 +5,10 @@
 // The C5 bridge is never part of a mode. Switching a mode only changes which
 // bus the S3 drives; the network link stays up for the whole session.
 
-export const SA_VERSION = "1.7";
+export const SA_VERSION = "R02.2";
+export const SA_LINE = "Unified";
 export const SA_BANNER = [
-  "ESP32 SWISS ARMY KNIFE",
+  "NIGHT HERON UNIFIED",
   `Version ${SA_VERSION}    Ready to board`,
   "Type 'mode' to start or 'help' for commands",
 ];
@@ -315,6 +316,13 @@ export const SA_SHELL = [
   ["VERSION", "Firmware identity"],
   ["INFO", "Chip, flash and heap"],
   ["PING", "Round trip to the console"],
+  ["BUILD", "Unified build identity and compile stamp"],
+  ["USB CHECK", "TX capacity, queued bytes, port health"],
+  ["NFC STATUS", "NFC reader and field state"],
+  ["BT STATUS", "BLE observer state"],
+  ["LORA STATUS", "Radio frequency, spreading factor, receive"],
+  ["GPS STATUS", "GNSS fix and satellite count"],
+  ["POWER STATUS", "Battery samples and history"],
   ["~", "Leave the active mode, back to HIZ"],
   ["CLS", "Clear the console"],
 ];

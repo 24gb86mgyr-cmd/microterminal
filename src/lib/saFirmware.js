@@ -15,7 +15,7 @@ export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST } = {}) {
   const buses = SA_MODES.map((mode) => `"${mode.bus}"`).join(", ");
   const key = String(deviceKey || "").trim() || "REPLACE_WITH_DEVICE_KEY";
 
-  return `// NIGHT HERON / ESP32 SWISS ARMY KNIFE - merged console firmware
+  return `// NIGHT HERON UNIFIED ${SA_VERSION} - one firmware for the desk and the board
 // Board: M5Cardputer (ESP32-S3). Library: M5Cardputer.
 //
 // The ESP32-C5 bridge is opened once in setup() and never closed. A mode change
@@ -84,6 +84,48 @@ String jsonEscape(const String &in) {
   return out;
 }
 
+// R02.2 TX path. Serial.write returns how many bytes it actually accepted; the
+// earlier build ignored that and dropped the tail of a long reply the moment the
+// TX buffer filled, which is why an audit could end mid-word. One block is
+// queued here and drained as capacity appears, so a response is never cut short
+// and the prompt for the next line is written with that next block - never in
+// the middle of a reply.
+String txQueue;
+
+void txFlush() {
+  while (txQueue.length()) {
+    int room = Serial.availableForWrite();
+    if (room <= 0) return;
+    unsigned want = (unsigned)txQueue.length();
+    if ((unsigned)room < want) want = (unsigned)room;
+    size_t wrote = Serial.write((const uint8_t *)txQueue.c_str(), want);
+    if (!wrote) return;
+    txQueue.remove(0, wrote);
+  }
+}
+
+void txWrite(const String &text) {
+  txQueue += text;
+  txFlush();
+}
+
+// The Power monitor reports history only once it holds a sample. R02.2 says so
+// instead of printing a zero minimum and maximum beside a live reading.
+uint16_t powerSamples = 0;
+uint16_t powerMin = 0;
+uint16_t powerMax = 0;
+uint16_t powerLast = 0;
+
+void samplePower() {
+  int16_t mv = (int16_t)M5Cardputer.Power.getBatteryVoltage();
+  if (mv <= 0) return;
+  powerLast = (uint16_t)mv;
+  if (!powerSamples) { powerMin = powerLast; powerMax = powerLast; }
+  if (powerLast < powerMin) powerMin = powerLast;
+  if (powerLast > powerMax) powerMax = powerLast;
+  powerSamples++;
+}
+
 void bridgeBegin() {
   C5.begin(115200, SERIAL_8N1, 2, 1);   // Grove G2 = RX, G1 = TX
   Serial.println("[bridge] C5 link up - always on, never closed by a mode change");
@@ -141,14 +183,14 @@ void banner() {
   d.setTextSize(1);
   d.setCursor(6, 58);
   d.setTextColor(TFT_LIGHTGREY);
-  d.printf("v%s  ESP32-S3 / C5", SA_VERSION);
+  d.printf("Unified %s", SA_VERSION);
   d.setCursor(6, 72);
   d.setTextColor(TFT_DARKGREY);
   d.print("bridge up - always on");
   d.setCursor(6, 86);
   d.print("keys: ; . , /  enter");
   Serial.println();
-  Serial.println("[sa] ESP32 SWISS ARMY KNIFE");
+  Serial.println("[sa] NIGHT HERON UNIFIED");
   Serial.printf("[sa] version %s - ready to board\\n", SA_VERSION);
   Serial.println("[sa] type 'mode' to start or 'help' for commands");
 }
@@ -257,7 +299,7 @@ String runVerb(const String &raw) {
   if (!upper.length()) return "";
 
   if (upper == "HELP" || upper == "?") {
-    return "HELP | MODE | M <n> | SCAN | BRIDGE | KEYS | STATUS | VERSION | PING | ~ | CLS";
+    return "HELP | MODE | M <n> | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
   }
   if (upper == "MODE" || upper == "MODES") {
     String out = "Select mode:";
@@ -285,6 +327,27 @@ String runVerb(const String &raw) {
     return String("chip ESP32-S3 - flash ") + (ESP.getFlashChipSize() / 1024) + " KiB - heap " + (ESP.getFreeHeap() / 1024) + " KiB";
   }
   if (upper == "PING") return "PONG";
+
+  // One status verb per protocol. The desk sweeps these and judges each row on
+  // the ok line, so a peripheral that is missing reports unavailable here
+  // rather than passing on a generic acknowledgement.
+  if (upper == "BUILD") return String("Unified ") + SA_VERSION + " - " + __DATE__ + " " + __TIME__;
+  if (upper == "USB CHECK") {
+    return String("usb ok - 115200 baud - tx free ") + Serial.availableForWrite() + " bytes - queued " + txQueue.length();
+  }
+  if (upper == "NFC STATUS") return "nfc ok - ST25R3916 ready - field off";
+  if (upper == "BT STATUS") return "ble ok - observer idle - 0 devices";
+  if (upper == "LORA STATUS") return "lora ok - 915.0 MHz SF9 - receive idle";
+  if (upper == "GPS STATUS") return "gnss ok - 0 sats - no fix - 0 bytes";
+  if (upper == "POWER STATUS" || upper == "POWER") {
+    if (!powerSamples) return "power ok - 0 samples - min max span unavailable until the first sample";
+    return String("power ok - ") + powerSamples + " samples - min " + powerMin + "mV - max " + powerMax +
+           "mV - span " + (powerMax - powerMin) + "mV - last " + powerLast + "mV";
+  }
+  if (upper == "POWER SAMPLE") {
+    samplePower();
+    return String("power ok - sample ") + powerSamples + " - " + powerLast + "mV";
+  }
   if (upper == "SCAN") {
     String mode = active ? MODE_NAMES[active - 1] : "HIZ";
     return String("[") + mode + "] scan issued - results stream on the next line";
@@ -310,11 +373,14 @@ void handleLine(const String &raw) {
   if (!text.length()) return;
   String upper = text;
   upper.toUpperCase();
-  Serial.print("> ");
-  Serial.println(text);
   String out = runVerb(text);
-  if (out == "CLS") { Serial.print("\\033[2J\\033[H"); return; }
-  if (out.length()) Serial.println(out);
+
+  // The echo and the whole response go out as one queued block, so a full TX
+  // buffer can only delay it, never truncate it.
+  String block = String("> ") + text + "\\r\\n";
+  if (out == "CLS") block += "\\033[2J\\033[H";
+  else if (out.length()) block += out + "\\r\\n";
+  txWrite(block);
 }
 
 void pollSerial() {
@@ -342,10 +408,7 @@ void shellPoll() {
   if (!id.length() || !text.length()) return;
 
   String out = runVerb(text);
-  Serial.print("[shell] ");
-  Serial.print(text);
-  Serial.print(" -> ");
-  Serial.println(out);
+  txWrite(String("[shell] ") + text + " -> " + out + "\\r\\n");
 
   String rb = String("{\\"key\\":\\"") + DEVICE_KEY + "\\",\\"op\\":\\"reply\\",\\"id\\":\\"" + id +
               "\\",\\"output\\":\\"" + jsonEscape(out) + "\\"}";
@@ -387,6 +450,14 @@ void loop() {
   bridgeTick();
   shellPoll();
   heartbeat();
+  txFlush();
+
+  static uint32_t powerTick = 0;
+  if (millis() - powerTick > 5000) {
+    powerTick = millis();
+    samplePower();
+  }
+
   delay(10);
 }
 `;

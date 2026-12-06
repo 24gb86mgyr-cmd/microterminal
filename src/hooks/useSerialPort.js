@@ -11,6 +11,7 @@ export default function useSerialPort() {
   const [granted, setGranted] = useState(false);
   const [blocked, setBlocked] = useState(false);
 
+  const linesRef = useRef([]);
   const portRef = useRef(null);
   const readerRef = useRef(null);
   const stopRef = useRef(false);
@@ -18,11 +19,12 @@ export default function useSerialPort() {
   const baudRef = useRef(baud);
   baudRef.current = baud;
 
+  // The ref is the live log; state only mirrors it. A caller waiting for the
+  // answer to one line reads the ref, which no render can leave stale.
   const append = useCallback((text) => {
-    setLines((prev) => {
-      const next = prev.concat(String(text));
-      return next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next;
-    });
+    const next = linesRef.current.concat(String(text));
+    linesRef.current = next.length > MAX_LINES ? next.slice(next.length - MAX_LINES) : next;
+    setLines(linesRef.current);
   }, []);
 
   const updateConnected = useCallback((value) => {
@@ -152,7 +154,10 @@ export default function useSerialPort() {
     [append]
   );
 
-  const clear = useCallback(() => setLines([]), []);
+  const clear = useCallback(() => {
+    linesRef.current = [];
+    setLines([]);
+  }, []);
 
   // Reflect an unplug and try to get the port back when it returns.
   useEffect(() => {
@@ -231,6 +236,7 @@ export default function useSerialPort() {
     baud,
     setBaud,
     lines,
+    linesRef,
     error,
     connect,
     disconnect,

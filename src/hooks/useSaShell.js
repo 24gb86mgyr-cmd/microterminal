@@ -95,6 +95,59 @@ export default function useSaShell({ device } = {}) {
     [busy, mode, push, relay.frames, relay.lastFrame, serial]
   );
 
+  // Send one line and hand back its answer. The bench needs the reply text, not
+  // just the echo: over USB it reads the lines that land after the write, and
+  // over the relay it waits for the queued command to reach a terminal state.
+  const runAndWait = useCallback(
+    async (raw, { timeout = 9000, quiet = 700 } = {}) => {
+      const text = String(raw || "").trim();
+      if (!text) return "";
+      push("in", `nh@sa:~$ ${text}`);
+      const started = Date.now();
+
+      if (serial.connected) {
+        let cursor = serial.linesRef.current.length;
+        if (!(await serial.send(text))) return "";
+        const out = [];
+        let last = Date.now();
+        while (Date.now() - started < timeout) {
+          const all = serial.linesRef.current;
+          if (all.length < cursor) cursor = 0;
+          if (all.length > cursor) {
+            all.slice(cursor).forEach((line) => {
+              if (!line || line.startsWith("> ")) return;
+              out.push(line);
+            });
+            cursor = all.length;
+            last = Date.now();
+          }
+          if (out.length && Date.now() - last >= quiet) break;
+          await new Promise((resolve) => setTimeout(resolve, 120));
+        }
+        return out.join("\n");
+      }
+
+      const res = await base44.functions.invoke("deviceShell", { op: "send", text });
+      const id = res.data && res.data.id;
+      if (!id) return "";
+      push("sys", `queued ${id.slice(-6)} · waiting for the board's next poll`);
+      while (Date.now() - started < timeout + 12000) {
+        await new Promise((resolve) => setTimeout(resolve, 900));
+        const poll = await base44.functions.invoke("deviceShell", { op: "fetch", ids: [id] });
+        const row = ((poll.data && poll.data.rows) || [])[0];
+        if (!row) continue;
+        if (row.state === "done" || row.state === "error") {
+          if (row.output) {
+            row.output.split("\n").forEach((line) => push(row.state === "error" ? "err" : "device", line));
+          }
+          return row.output || (row.state === "error" ? "ERR" : "");
+        }
+      }
+      return "";
+    },
+    [push, serial]
+  );
+
   // Read the answers back. One call covers every line still in flight.
   useEffect(() => {
     if (!pending) return;
@@ -140,6 +193,7 @@ export default function useSaShell({ device } = {}) {
   return {
     entries,
     run,
+    runAndWait,
     busy,
     mode,
     pending,

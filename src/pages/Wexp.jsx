@@ -6,6 +6,7 @@ import TelemetryCard from "@/components/instruments/TelemetryCard";
 import ShellConsole from "@/components/wexp/ShellConsole";
 import CommandCatalog from "@/components/wexp/CommandCatalog";
 import ShellFirmwareCard from "@/components/wexp/ShellFirmwareCard";
+import ProtocolTestBench from "@/components/wexp/ProtocolTestBench";
 import useDevice from "@/hooks/useDevice";
 import useSaShell from "@/hooks/useSaShell";
 import { fmtTime, isFresh } from "@/lib/format";
@@ -71,6 +72,8 @@ export default function Wexp() {
           <ShellConsole shell={shell} />
           <CommandCatalog onRun={shell.run} activeMode={shell.mode} />
         </div>
+
+        <ProtocolTestBench shell={shell} />
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div className="space-y-6">
