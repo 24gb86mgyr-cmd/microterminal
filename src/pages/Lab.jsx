@@ -4,6 +4,7 @@ import InstrumentRack from "@/components/lab/InstrumentRack";
 import EarthDashboard from "@/components/lab/EarthDashboard";
 import BleConnectivityPanel from "@/components/lab/ble/BleConnectivityPanel";
 import LoraFlowPanel from "@/components/lab/lora/LoraFlowPanel";
+import GnssTrackingPanel from "@/components/lab/gnss/GnssTrackingPanel";
 import CommandTerminal from "@/components/lab/CommandTerminal";
 import UsbDock from "@/components/lab/UsbDock";
 import SessionLog from "@/components/lab/SessionLog";
@@ -59,6 +60,8 @@ export default function Lab() {
         <BleConnectivityPanel device={device} />
 
         <LoraFlowPanel device={device} />
+
+        <GnssTrackingPanel device={device} />
 
         <div className="grid min-w-0 gap-6 lg:grid-cols-[1.6fr_1fr]">
           <CommandTerminal entries={entries} run={run} busy={busy} clear={clear} />
