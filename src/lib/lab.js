@@ -4,7 +4,7 @@ export const LAB_VERSION = "0.12.0";
 
 export const HELP_TEXT = [
   "LOCAL   HELP · STATUS · DICT [term] · ALIASES · USB · SIM · BRIDGE HISTORY · FILES · MOAT SCORE · CLEAR",
-  "USB     USB STATUS · USB CHECK · USB DISCONNECT · S3 <command>",
+  "USB     USB STATUS · USB VERIFY · USB CHECK · USB DISCONNECT · S3 <command>",
   "S3      BUILD · HEALTH · CHRONOS · VERSION · SYSTEM · MEMORY · UPTIME · POWER · NETINFO · CAPS",
   "        BUS INFO · DISPLAY STATUS · WEB STATUS · PING",
   "NFC     NFC INFO · SCAN [A|B|F|V|ALL] · SELECT <uid> · READ <block> · DUMP · WRITE <block> <hex>",
@@ -14,11 +14,11 @@ export const HELP_TEXT = [
   "SHELL   Any board verb passes straight through while USB is open — M 5 · I2C SCAN · LORA RX · BRIDGE · KEYS",
   "MARKET  QUOTE <symbol> · NEWS",
   "COMPANY SEARCH <query> · PROFILE <symbol> · METRICS <symbol>",
-  "PUBLIC  FLOW TANKERS · MACRO DFII10",
+  "PUBLIC  FLOW TANKERS · MACRO DFII10 · MACRO DTWEXBGS",
 ].join("\n");
 
 export const USB_HELP = [
-  "Use Connect Cardputer USB to select the port. USB STATUS | USB CHECK | USB DISCONNECT | SIM | S3 <command>.",
+  "Use Connect Cardputer USB to select the port. USB STATUS | USB VERIFY | USB CHECK | USB DISCONNECT | SIM | S3 <command>.",
   "When the port is open, VERSION, BUILD, HEALTH, CHRONOS, SYSTEM, MEMORY, UPTIME, POWER, NETINFO, CAPS,",
   "BUS INFO, DISPLAY STATUS, WEB STATUS, NFC INFO, NFC STATUS and PING go straight to the S3 and stream back.",
 ].join("\n");
@@ -194,7 +194,28 @@ export const S3_SWEEP = [
   "DISPLAY STATUS",
   "WEB STATUS",
   "PING",
+  "GPS STATUS",
 ];
+
+// What each sweep step must answer before the next one is sent. A step with no
+// pattern here still has to return a line; silence always stops the audit.
+export const S3_SWEEP_EXPECT = {
+  VERSION: /version|R0\d|unified/i,
+  BUILD: /unified|R0\d|build/i,
+  SYSTEM: /chip|esp32|flash/i,
+  MEMORY: /heap|mem/i,
+  UPTIME: /up|second|s\b/i,
+  POWER: /power|batt|mv/i,
+  NETINFO: /net|wifi|link/i,
+  CAPS: /caps|command|support/i,
+  HEALTH: /health|reset|state/i,
+  CHRONOS: /clock|chrono|ms/i,
+  "NFC INFO": /nfc/i,
+  "DISPLAY STATUS": /display|tft|panel/i,
+  "WEB STATUS": /web|http/i,
+  PING: /PONG/i,
+  "GPS STATUS": /gnss|gps/i,
+};
 
 // esp_reset_reason_t, as HEALTH reports it.
 export const RESET_REASONS = {

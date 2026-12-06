@@ -41,7 +41,7 @@ export default function useSaShell({ device } = {}) {
     if (!fresh.length) return;
     setRelay((prev) => ({ frames: prev.frames + fresh.length, lastFrame: Date.now() }));
     fresh.forEach((text) => {
-      if (!text || text.startsWith("> ")) return;
+      if (!text || text.startsWith("> ") || text.startsWith("sa> ")) return;
       if (text.startsWith("[connected")) {
         push("sys", text.replace(/[[\]]/g, ""));
         return;
@@ -115,7 +115,7 @@ export default function useSaShell({ device } = {}) {
           if (all.length < cursor) cursor = 0;
           if (all.length > cursor) {
             all.slice(cursor).forEach((line) => {
-              if (!line || line.startsWith("> ")) return;
+              if (!line || line.startsWith("> ") || line.startsWith("sa> ")) return;
               out.push(line);
             });
             cursor = all.length;

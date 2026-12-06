@@ -375,11 +375,13 @@ void handleLine(const String &raw) {
   upper.toUpperCase();
   String out = runVerb(text);
 
-  // The echo and the whole response go out as one queued block, so a full TX
-  // buffer can only delay it, never truncate it.
-  String block = String("> ") + text + "\\r\\n";
+  // The echo, the whole response and the prompt for the next line go out as one
+  // queued block, so a full TX buffer can only delay it, never truncate it, and
+  // the prompt can never be written in the middle of a reply.
+  String block = text + "\\r\\n";
   if (out == "CLS") block += "\\033[2J\\033[H";
   else if (out.length()) block += out + "\\r\\n";
+  block += "sa> ";
   txWrite(block);
 }
 
@@ -439,6 +441,7 @@ void setup() {
 
   banner();
   bridgeBegin();
+  txWrite("sa> ");
   drawMenu();
   Serial.println("[sa] C5 bridge is the server: it stays connected in every mode");
 }

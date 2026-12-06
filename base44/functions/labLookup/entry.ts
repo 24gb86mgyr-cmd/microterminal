@@ -4,6 +4,10 @@ import { secrets } from "base44:runtime";
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 const MAX_QUERY = 24;
 
+// BRKB and BRK.B are the same listing. Comparing compacted symbols is what lets
+// an explicit class search stay on that class instead of drifting to BRK.A.
+const compact = (symbol) => String(symbol || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
 // Company intelligence for the lab console: symbol search and one company profile.
 export default async function (req) {
   try {
@@ -40,7 +44,19 @@ export default async function (req) {
         type: String((row && row.type) || "").slice(0, 40),
       }));
 
-      return Response.json({ op, q, results, retrieved_at: new Date().toISOString() });
+      // When the provider offers the exact listing the query names (BRKB ->
+      // BRK.B), only that listing is returned. Without an exact match the full
+      // result set is shown, so a plain "BRK" still lists both classes.
+      const exact = results.filter((row) => compact(row.symbol) === compact(q));
+      const picked = exact.length ? exact : results;
+
+      return Response.json({
+        op,
+        q,
+        results: picked,
+        class_filter: exact.length ? compact(q) : null,
+        retrieved_at: new Date().toISOString(),
+      });
     }
 
     if (op === "profile") {
@@ -64,9 +80,24 @@ export default async function (req) {
         return Response.json({ error: `No company profile available for ${symbol}.` }, { status: 404 });
       }
 
+      // A profile is only shown for the identity that was asked for. Finnhub
+      // answers BRK.A when asked for BRKB, and returning that silently is how a
+      // class mix-up reaches the desk.
+      if (compact(p.ticker) !== compact(symbol)) {
+        return Response.json(
+          {
+            error: `Finnhub answered ${p.ticker || "a different ticker"} for ${symbol}. The identity does not match, so no profile is shown.`,
+            requested: symbol,
+            resolved: String(p.ticker || "").slice(0, 16) || null,
+          },
+          { status: 409 }
+        );
+      }
+
       return Response.json({
         op,
         symbol,
+        resolved: String(p.ticker || symbol).slice(0, 16),
         profile: {
           name: String(p.name).slice(0, 120),
           ticker: String(p.ticker || symbol).slice(0, 16),

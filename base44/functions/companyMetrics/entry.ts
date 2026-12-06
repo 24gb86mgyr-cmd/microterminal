@@ -83,21 +83,51 @@ export default async function (req) {
     const key = secrets.get("FINNHUB_API_KEY");
     if (!key) return Response.json({ error: "Finnhub API key is not configured." }, { status: 500 });
 
-    const res = await fetch(
-      `https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(symbol)}&metric=all`,
-      { headers: { "X-Finnhub-Token": key }, signal: AbortSignal.timeout(10000) }
-    );
-    if (res.status === 401 || res.status === 403) {
-      return Response.json({ error: "Finnhub rejected the saved API key." }, { status: 502 });
-    }
-    if (res.status === 429) {
-      return Response.json({ error: "Finnhub rate limit hit — try again in a minute." }, { status: 429 });
-    }
-    if (!res.ok) {
-      return Response.json({ error: `Finnhub returned ${res.status}.` }, { status: 502 });
+    // Metrics carry no identity of their own, so the profile is fetched in the
+    // same breath and the two must agree before any figure is returned.
+    const headers = { "X-Finnhub-Token": key };
+    const [metricsRes, profileRes] = await Promise.all([
+      fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(symbol)}&metric=all`, {
+        headers,
+        signal: AbortSignal.timeout(10000),
+      }),
+      fetch(`https://finnhub.io/api/v1/stock/profile2?symbol=${encodeURIComponent(symbol)}`, {
+        headers,
+        signal: AbortSignal.timeout(10000),
+      }),
+    ]);
+
+    for (const res of [metricsRes, profileRes]) {
+      if (res.status === 401 || res.status === 403) {
+        return Response.json({ error: "Finnhub rejected the saved API key." }, { status: 502 });
+      }
+      if (res.status === 429) {
+        return Response.json({ error: "Finnhub rate limit hit — try again in a minute." }, { status: 429 });
+      }
+      if (!res.ok) {
+        return Response.json({ error: `Finnhub returned ${res.status}.` }, { status: 502 });
+      }
     }
 
-    const data = await res.json();
+    const profile = await profileRes.json().catch(() => null);
+    const identity = String((profile && profile.ticker) || "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+
+    if (!profile || !profile.name || identity !== symbol.replace(/[^A-Z0-9]/g, "")) {
+      return Response.json(
+        {
+          error: profile && profile.ticker
+            ? `Finnhub answered ${profile.ticker} for ${symbol}. The identity does not match, so no metrics are shown.`
+            : `No verified identity returned for ${symbol}, so no metrics are shown.`,
+          requested: symbol,
+          resolved: (profile && profile.ticker) || null,
+        },
+        { status: 409 }
+      );
+    }
+
+    const data = await metricsRes.json();
     const metric = (data && data.metric) || {};
 
     const groups = GROUPS.map((group) => ({
@@ -111,7 +141,12 @@ export default async function (req) {
       return Response.json({ error: `No fundamentals returned for ${symbol}.` }, { status: 404 });
     }
 
-    return Response.json({ symbol, groups, updated_at: new Date().toISOString() });
+    return Response.json({
+      symbol,
+      resolved: String(profile.ticker || symbol).slice(0, 16),
+      groups,
+      updated_at: new Date().toISOString(),
+    });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

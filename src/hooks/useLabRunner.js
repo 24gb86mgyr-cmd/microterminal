@@ -9,6 +9,7 @@ import {
   MOAT_WEIGHT_TEXT,
   S3_COMMANDS,
   S3_SWEEP,
+  S3_SWEEP_EXPECT,
   USB_HELP,
   bridgeStats,
   expandAlias,
@@ -63,6 +64,37 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
     [onSession]
   );
 
+  // Read what the board answered after a point in the log. Scanning the lines
+  // rather than waiting for one line means a boot banner arriving in the same
+  // read as PONG still verifies the handshake.
+  const readAfter = useCallback(
+    async (from, pattern, timeout = 3000) => {
+      const started = Date.now();
+      while (Date.now() - started < timeout) {
+        const all = serial?.linesRef?.current || [];
+        const slice = all
+          .slice(from)
+          .filter((line) => line && !line.startsWith("> ") && !line.startsWith("sa> "));
+        const hit = slice.find((line) => pattern.test(line));
+        if (hit) return hit;
+        await wait(80);
+      }
+      return "";
+    },
+    [serial]
+  );
+
+  // The report's handshake: close and reopen the port the user already chose,
+  // then make the board answer PING before a single command is trusted.
+  const verifyUsb = useCallback(async () => {
+    if (!serial?.connected) return "";
+    await serial.disconnect();
+    await serial.connect();
+    const from = serial?.linesRef?.current?.length || 0;
+    if (!(await serial.send("PING"))) return "";
+    return readAfter(from, /PONG/i, 3000);
+  }, [readAfter, serial]);
+
   // Stream anything the board writes after the port opens.
   useEffect(() => {
     const lines = serial?.lines || [];
@@ -71,7 +103,7 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
     seenRef.current = lines.length;
     if (!serial?.connected) return;
     fresh.forEach((line) => {
-      if (!line || line.startsWith("> ")) return;
+      if (!line || line.startsWith("> ") || line.startsWith("sa> ")) return;
       if (line.startsWith("[connected") || line.startsWith("[disconnected") || line.startsWith("[port ")) return;
       push("s3", line);
     });
@@ -130,14 +162,48 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
             await serial.disconnect();
             push("out", "[LAB] Port closed.");
           }
-        } else if (upper === "USB CHECK") {
+        } else if (upper === "USB CHECK" || upper === "USB VERIFY") {
           if (!serial?.connected) {
             fail(USB_FAILED);
           } else {
-            push("s3", "[LIVE S3 USB] Sweep started — replies stream as they arrive.");
-            for (const step of S3_SWEEP) {
-              await serial.send(step);
-              await wait(150);
+            push("s3", "[LIVE S3 USB] Closing and reopening the selected port, then verifying identity.");
+            const pong = await verifyUsb();
+
+            if (!pong) {
+              fail(
+                "The board did not answer PING after the port reopened. Nothing is replayed — export the raw log, then USB DISCONNECT and Connect Cardputer USB."
+              );
+            } else if (upper === "USB VERIFY") {
+              push("out", `[LAB] Identity verified · ${pong.trim()}`);
+            } else {
+              push("out", `[LAB] Identity verified · ${pong.trim()}`);
+              push("s3", "[LIVE S3 USB] Sweep started — each step must answer before the next is sent.");
+              let completed = 0;
+
+              for (const step of S3_SWEEP) {
+                const from = serial?.linesRef?.current?.length || 0;
+                if (!(await serial.send(step))) {
+                  fail(`${step} could not be written. The audit stopped at ${completed}/${S3_SWEEP.length}.`);
+                  break;
+                }
+                const answer = await readAfter(from, S3_SWEEP_EXPECT[step] || /\S/, 3000);
+                if (!answer) {
+                  // Never replay an interrupted step: a second write lands in the
+                  // middle of a reply the board is still sending.
+                  fail(
+                    `${step} did not answer within 3 s. The audit stopped at ${completed}/${S3_SWEEP.length} and the step is not replayed. Export the raw USB log now, then USB to re-verify.`
+                  );
+                  break;
+                }
+                completed += 1;
+              }
+
+              if (completed === S3_SWEEP.length) {
+                push(
+                  "out",
+                  `[LAB] ${completed}/${S3_SWEEP.length} steps answered — audit complete through ${S3_SWEEP[S3_SWEEP.length - 1]}.`
+                );
+              }
             }
           }
         } else if (upper === "SIM") {
@@ -256,38 +322,59 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
         } else if (upper.startsWith("SEARCH ")) {
           const q = command.slice(7).trim().slice(0, 24);
           const res = await base44.functions.invoke("labLookup", { op: "search", q });
-          const results = (res.data && res.data.results) || [];
-          push("out", `[FINNHUB] search ${q} · retrieved ${stamp()}`);
-          if (!results.length) push("out", "No matches.");
-          results.forEach((row) => push("out", `${row.symbol} | ${row.description} | ${row.type}`));
+          const data = res.data || {};
+          if (data.error) {
+            fail(data.error);
+          } else {
+            const results = data.results || [];
+            push(
+              "out",
+              `[FINNHUB] search ${q}${data.class_filter ? ` · class ${data.class_filter} only` : ""} · retrieved ${stamp()}`
+            );
+            if (!results.length) push("out", "No matches.");
+            results.forEach((row) => push("out", `${row.symbol} | ${row.description} | ${row.type}`));
+          }
         } else if (upper.startsWith("PROFILE ")) {
           const symbol = upper.slice(8).trim();
           const res = await base44.functions.invoke("labLookup", { op: "profile", symbol });
-          const profile = (res.data && res.data.profile) || {};
-          push(
-            "out",
-            [
-              `[FINNHUB] profile ${symbol} · retrieved ${stamp()}`,
-              profile.name,
-              `${profile.exchange || "—"} · ${profile.industry || "—"} · ${profile.country || "—"}`,
-              `Market cap ${
-                typeof profile.market_cap_musd === "number" ? `$${Math.round(profile.market_cap_musd)}M` : "—"
-              } · shares ${typeof profile.shares_m === "number" ? `${profile.shares_m}M` : "—"} · IPO ${profile.ipo || "—"}`,
-            ].join("\n")
-          );
+          const data = res.data || {};
+          if (data.error) {
+            fail(data.error);
+          } else {
+            const profile = data.profile || {};
+            push(
+              "out",
+              [
+                `[FINNHUB] profile ${symbol} · verified as ${data.resolved || symbol} · retrieved ${stamp()}`,
+                profile.name,
+                `${profile.exchange || "—"} · ${profile.industry || "—"} · ${profile.country || "—"}`,
+                `Market cap ${
+                  typeof profile.market_cap_musd === "number" ? `$${Math.round(profile.market_cap_musd)}M` : "—"
+                } · shares ${typeof profile.shares_m === "number" ? `${profile.shares_m}M` : "—"} · IPO ${profile.ipo || "—"}`,
+              ].join("\n")
+            );
+          }
         } else if (upper.startsWith("METRICS ")) {
           const symbol = upper.slice(8).trim();
           const res = await base44.functions.invoke("companyMetrics", { symbol });
-          const groups = (res.data && res.data.groups) || [];
-          const flat = groups.flatMap((group) => group.metrics.map((metric) => ({ ...metric, group: group.title })));
-          if (!flat.length) {
-            fail(`No fundamentals returned for ${symbol}.`);
+          const data = res.data || {};
+          if (data.error) {
+            fail(data.error);
           } else {
-            push("out", `[FINNHUB] metrics ${symbol} · ${flat.length} reported fields across ${groups.length} groups`);
-            ["P/E (TTM)", "Return on equity", "Net margin", "Revenue growth (YoY)", "Beta"].forEach((label) => {
-              const metric = flat.find((item) => item.label === label);
-              if (metric) push("out", `${label}: ${metricValue(metric)}`);
-            });
+            const groups = data.groups || [];
+            const flat = groups.flatMap((group) => group.metrics.map((metric) => ({ ...metric, group: group.title })));
+            if (!flat.length) {
+              fail(`No fundamentals returned for ${symbol}.`);
+            } else {
+              push(
+                "out",
+                `[FINNHUB] metrics ${symbol} · verified as ${data.resolved || symbol} · ${flat.length} reported fields across ${groups.length} groups`
+              );
+              ["P/E (TTM)", "Return on equity", "Net margin", "Revenue growth (YoY)", "Beta"].forEach((label) => {
+                const metric = flat.find((item) => item.label === label);
+                if (metric) push("out", `${label}: ${metricValue(metric)}`);
+              });
+            }
           }
         } else if (upper === "FLOW TANKERS") {
           const res = await base44.functions.invoke("labPublicData", { dataset: "flow" });
@@ -303,21 +390,25 @@ export default function useLabRunner({ device, serial, samples, onSession }) {
             );
           });
         } else if (upper.startsWith("MACRO")) {
-          const series = upper.split(" ")[1] || "DFII10";
-          if (series !== "DFII10") {
-            fail(`${series} is not in the supported macro contract. Try MACRO DFII10.`);
+          const series = (upper.split(" ")[1] || "DFII10").trim();
+          const res = await base44.functions.invoke("labPublicData", { dataset: "macro", series });
+          const data = res.data || {};
+          if (data.error) {
+            fail(data.error);
           } else {
-            const res = await base44.functions.invoke("labPublicData", { dataset: "macro" });
-            const data = res.data || {};
+            const unit = data.unit === "%" ? "%" : "";
+            const previous =
+              data.previous !== null && data.previous !== undefined
+                ? ` (prev ${data.previous}${unit} on ${data.previous_date}${
+                    typeof data.delta === "number" ? `, ${data.delta > 0 ? "+" : ""}${data.delta}` : ""
+                  })`
+                : "";
+            push("out", `[FRED] ${data.series} · ${data.label}\n${data.date} · ${data.value}${unit}${previous}`);
             push(
-              "out",
-              `[FRED] ${data.series} · ${data.label}\n${data.date} · ${data.value}%${
-                data.previous !== null && data.previous !== undefined
-                  ? ` (prev ${data.previous} on ${data.previous_date}${
-                      typeof data.delta === "number" ? `, ${data.delta > 0 ? "+" : ""}${data.delta}` : ""
-                    })`
-                  : ""
-              }`
+              "sys",
+              `${data.publisher || "Federal Reserve Board"} · ${data.observations} observations in ${
+                data.window_days
+              } d · read from ${data.source === "fed-page" ? "the release page" : "FRED"} · retrieved ${stamp()}`
             );
           }
         } else if (upper.startsWith("WEXP")) {
