@@ -6,6 +6,7 @@ import ExportFiles from "@/components/firmware/ExportFiles";
 import ReleaseList from "@/components/firmware/ReleaseList";
 import FlashPanel from "@/components/flash/FlashPanel";
 import PipelineBar from "@/components/firmware/PipelineBar";
+import RepoSource from "@/components/firmware/RepoSource";
 import useFlasher from "@/hooks/useFlasher";
 import useFirmwarePipeline from "@/hooks/useFirmwarePipeline";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
@@ -115,6 +116,8 @@ export default function Firmware() {
         />
         <ExportFiles pkg={pkg} />
       </div>
+
+      <RepoSource />
 
       <ReleaseList
         releases={flasher.releases}
