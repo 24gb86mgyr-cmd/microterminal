@@ -11,15 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { INSTRUMENTS } from "@/lib/instruments";
 import NewsChyron from "@/components/market/NewsChyron";
-
-function marketState() {
-  const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-  const day = et.getDay();
-  const minutes = et.getHours() * 60 + et.getMinutes();
-  if (day === 0 || day === 6) return { open: false, label: "Closed" };
-  if (minutes >= 570 && minutes < 960) return { open: true, label: "Open" };
-  return { open: false, label: minutes < 570 ? "Pre-mkt" : "Aft-hrs" };
-}
+import { marketState } from "@/lib/marketHours";
 
 const NAV = [
   { to: "/", label: "Market" },
