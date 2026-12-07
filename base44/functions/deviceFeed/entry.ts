@@ -35,18 +35,15 @@ export default async function (req) {
 
     if (!tape.length) return Response.json({ error: "No symbols configured" }, { status: 400 });
 
-    // Armed alerts of the operator drive the crossing flags: the device owner plus
-    // admins, so a device adopted by another account still reports the right alerts.
-    const owners = new Set();
-    if (device.created_by_id) owners.add(device.created_by_id);
-    const adminRows = await base44.asServiceRole.entities.User.filter({ role: "admin" }).catch(() => []);
-    (Array.isArray(adminRows) ? adminRows : adminRows.items || []).forEach((user) => {
-      if (user && user.id) owners.add(user.id);
-    });
-
-    const alertPage = await base44.asServiceRole.entities.Alert
-      .filter({ created_by_id: { $in: [...owners] }, active: true }, { limit: 50 })
-      .catch(() => ({ items: [] }));
+    // Only the device owner's armed alerts drive the crossing flags. The caller is
+    // authenticated by the device key alone, so nothing beyond that owner's own
+    // records may be read here - no admin sweep, no other account's notes.
+    const ownerId = device.created_by_id;
+    const alertPage = ownerId
+      ? await base44.asServiceRole.entities.Alert
+          .filter({ created_by_id: ownerId, active: true }, { limit: 50 })
+          .catch(() => ({ items: [] }))
+      : { items: [] };
     const alerts = (alertPage.items || []).filter((a) => a && a.symbol);
 
     const alertSymbols = normalizeSymbols(alerts.map((a) => a.symbol))
