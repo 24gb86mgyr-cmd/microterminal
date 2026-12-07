@@ -3,10 +3,11 @@ import { Usb } from "lucide-react";
 import FlashLog from "@/components/flash/FlashLog";
 
 const WORD = {
-  port: "opening the port",
+  choose: "pick the port in the browser prompt",
+  port: "connecting to the board",
   erase: "erasing",
   write: "writing",
-  reboot: "restarting the board",
+  reboot: "verifying and restarting",
 };
 
 // Step three: one button. The status line and the log say everything else.
@@ -56,8 +57,9 @@ export default function FlashCard({ flasher }) {
         )}
 
         <p className="mt-2 text-[9.5px] leading-relaxed text-muted-foreground">
-          Plug the board in first. If it does not answer, hold G0 while it connects. USB serial needs this page open
-          in its own tab — the preview frame blocks it.
+          Plug the board in, press Flash and pick its port in the prompt (on a Mac it is named usbmodem…). If it does
+          not answer, hold G0 while you plug it in. Use Chrome or Edge, with this page open in its own tab — the
+          preview frame blocks USB serial.
         </p>
 
         {error && (
