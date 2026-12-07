@@ -41,15 +41,18 @@ export const PROTOCOLS = {
     n: "05",
     title: "BLE",
     subtitle:
-      "Passive discovery run on the C5's NimBLE host. Advertisements only — no pairing, no bonding, nothing retained beyond the last scan.",
-    status: "C5 · NIMBLE OBSERVER",
+      "Two halves on one radio: a GATT peripheral that streams the tape straight to another board or to this desk, and the passive discovery window the C5 runs for the Lab.",
+    status: "S3 · GATT PERIPHERAL",
     commands: [
-      { cmd: "BLE SCAN", detail: "5 second passive window. Results live in RAM until the next scan." },
-      { cmd: "BLE STATUS", detail: "Summary of the last window: devices seen, unique addresses, strongest RSSI." },
-      { cmd: "BLE CANCEL", detail: "Close the window early. Nothing is written to flash." },
+      { cmd: "BLE ON", detail: "Advertise as NH-TAPE. FRAME notifies the tape rows, CMD accepts a row, a headline or a verb." },
+      { cmd: "BLE OFF", detail: "Stop advertising and drop the peers. Nothing is written to flash." },
+      { cmd: "BLE STATUS", detail: "Advertising state, connected peers, frames sent and how many rows the tape holds." },
+      { cmd: "BLE SCAN", detail: "5 second passive window on the C5's NimBLE host. Results live in RAM until the next scan." },
     ],
     notes: [
-      "Run it from the Lab over USB — the S3 forwards the verb to the C5 and streams the reply back.",
+      "Direct link needs no Wi-Fi: service 6e1f0001-… with FRAME (notify), CMD (write) and INFO (read) — one JSON object per notification.",
+      "A peer that writes {\"s\":\"SPY\",\"p\":599.12,\"c\":0.42} to CMD puts that row on the board's screen, so the desk can drive the tape with no network at all.",
+      "ble_peer.ino in the firmware package is the receiving half: flash it on a second Cardputer and it draws what it is streamed.",
       "RSSI is a rough proximity proxy: −40 dBm is arm's length, below −90 dBm is noise floor.",
     ],
     emptyHint:

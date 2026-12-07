@@ -8,6 +8,7 @@
 
 import { SA_MODES, SA_VERSION } from "@/lib/saConsole";
 import { normalizeMeshSettings } from "@/lib/mesh";
+import { buildBleBlock } from "@/lib/bleFirmware";
 
 // The C5 at this address is the server: it owns the network, holds the feed URL
 // and the key, and stays associated in every mode. The board only carries the
@@ -25,6 +26,7 @@ export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSe
   const names = SA_MODES.map((mode) => `"${mode.name}"`).join(", ");
   const buses = SA_MODES.map((mode) => `"${mode.bus}"`).join(", ");
   const key = String(deviceKey || "").trim() || "REPLACE_WITH_DEVICE_KEY";
+  const ble = buildBleBlock();
 
   return `// NIGHT HERON UNIFIED ${SA_VERSION} - one firmware for the desk and the board
 // Board: M5Cardputer (ESP32-S3). Library: M5Cardputer.
@@ -546,7 +548,7 @@ String runVerb(const String &raw) {
   if (!upper.length()) return "";
 
   if (upper == "HELP" || upper == "?") {
-    return "HELP | MODE | M <n> | TAPE | FEED | MESH SYNC | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
+    return "HELP | MODE | M <n> | TAPE | FEED | MESH SYNC | BLE ON|OFF|STATUS | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
   }
   if (upper == "MODE" || upper == "MODES") {
     String out = "Select mode:";
@@ -593,7 +595,24 @@ String runVerb(const String &raw) {
     return String("usb ok - 115200 baud - tx free ") + Serial.availableForWrite() + " bytes - queued " + txQueue.length();
   }
   if (upper == "NFC STATUS") return "nfc ok - ST25R3916 ready - field off";
-  if (upper == "BT STATUS") return "ble ok - observer idle - 0 devices";
+  // The direct link is the point of the BLE block: it reports what is really
+  // advertising and how many peers are listening, not a canned sentence.
+  if (upper == "BLE STATUS" || upper == "BT STATUS") {
+    return String("ble ") + (bleUp ? "ok" : "off") + " - " + BLE_NAME + " - peers " + (unsigned)blePeers +
+           " - frames out " + (unsigned long)bleFramesOut + " - tape " + (unsigned)tapeCount;
+  }
+  if (upper == "BLE ON") {
+    bleBegin();
+    return String("ble ") + (bleUp ? "advertising as NH-TAPE" : "unavailable");
+  }
+  if (upper == "BLE OFF") {
+    if (bleUp) NimBLEDevice::deinit(true);
+    bleUp = false;
+    blePeers = 0;
+    bleFrame = nullptr;
+    bleServer = nullptr;
+    return "ble off - no advertising";
+  }
   if (upper == "LORA STATUS") return "lora ok - 915.0 MHz SF9 - receive idle";
   if (upper == "GPS STATUS") return "gnss ok - 0 sats - no fix - 0 bytes";
   if (upper == "POWER STATUS" || upper == "POWER") {
@@ -752,7 +771,7 @@ void heartbeat() {
   if (c5Post("/functions/deviceTelemetry", body, out)) bridgeRtt = millis() - started;
 }
 
-void setup() {
+${ble}void setup() {
   Serial.begin(115200);
   delay(250);
   auto cfg = M5.config();
@@ -763,6 +782,7 @@ void setup() {
   M5Cardputer.Display.setTextWrap(false);
   banner();
   bridgeBegin();
+  bleBegin();
   txWrite("sa> ");
   menuOpen = false;
   tapeView = true;
@@ -775,6 +795,7 @@ void loop() {
   pollKeys();
   pollSerial();
   bridgeTick();
+  bleTick();
   shellPoll();
   feedPoll();
   heartbeat();

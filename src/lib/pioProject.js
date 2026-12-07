@@ -18,6 +18,7 @@ build_flags =
   -DARDUINO_USB_MODE=1
 lib_deps =
   m5stack/M5Cardputer
+  h2zero/NimBLE-Arduino@^1.4.3
 `;
 
 export function buildPioFlasher({ sketch, tag = "nightheron" }) {

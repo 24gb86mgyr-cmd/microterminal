@@ -7,6 +7,7 @@ import { NIGHT_HERON } from "@/lib/nightHeron";
 import { LAB_VERSION } from "@/lib/lab";
 import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
 import { buildPioFlasher, PIO_INI } from "@/lib/pioProject";
+import { buildBlePeer } from "@/lib/bleFirmware";
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 
@@ -51,7 +52,7 @@ export function buildManifest({ symbols, refreshSeconds, deviceKey, feedUrl, tag
         feed_url: feedUrl || null,
         device_key_tail: deviceKey ? String(deviceKey).slice(-6) : null,
       },
-      files: ["nightheron.ino", "flash.sh", "platformio.ini", "manifest.json"],
+      files: ["nightheron.ino", "ble_peer.ino", "flash.sh", "platformio.ini", "manifest.json"],
       binary: binName || "nightheron.bin",
     },
     null,
@@ -80,6 +81,11 @@ export function buildExport(input) {
         name: "flash.sh",
         code: buildPioFlasher({ sketch, tag }),
         note: `macOS flasher. Self-contained: it writes platformio.ini and the sketch, installs PlatformIO if it is missing, compiles, flashes the Cardputer over USB and leaves ${binName} with its SHA-256 — publish that file below.`,
+      },
+      {
+        name: "ble_peer.ino",
+        code: buildBlePeer(),
+        note: "The receiver for the direct link: flash it on a second Cardputer and it draws the tape streamed over BLE — no Wi-Fi and no C5 bridge between the two boards.",
       },
       {
         name: "platformio.ini",

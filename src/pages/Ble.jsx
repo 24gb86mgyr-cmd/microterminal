@@ -2,6 +2,7 @@ import React from "react";
 import InstrumentPage from "@/components/instruments/InstrumentPage";
 import ProtocolCard from "@/components/instruments/ProtocolCard";
 import TelemetryCard from "@/components/instruments/TelemetryCard";
+import BleDirectLink from "@/components/instruments/BleDirectLink";
 import useDevice from "@/hooks/useDevice";
 import { PROTOCOLS, protocolCurl } from "@/lib/protocols";
 import { fmtTime } from "@/lib/format";
@@ -32,6 +33,8 @@ export default function Ble() {
     >
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
+          <BleDirectLink device={device} />
+
           <TelemetryCard
             title="Last scan"
             device={device}
