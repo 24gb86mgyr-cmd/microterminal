@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
 import DeviceList from "@/components/device/DeviceList";
@@ -9,9 +10,24 @@ import C5BridgeCard from "@/components/instruments/C5BridgeCard";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { fmtTime, isFresh, makeDeviceKey } from "@/lib/format";
 import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
-import { Cpu, KeyRound, Plus, RefreshCw, X } from "lucide-react";
+import { ChevronDown, Cpu, KeyRound, Plus, RefreshCw, Usb, X } from "lucide-react";
 
 const DEFAULT_SYMBOLS = TAPE_SYMBOLS;
+
+function Fold({ title, hint, children }) {
+  return (
+    <details className="group border-t border-border/70 pt-3">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-muted-foreground hover:text-foreground">
+        <span className="label-xs">{title}</span>
+        <span className="flex items-center gap-1.5">
+          {hint && <span className="num text-[9.5px]">{hint}</span>}
+          <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-180" />
+        </span>
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
 
 export default function Device() {
   const [device, setDevice] = useState(null);
@@ -162,37 +178,52 @@ export default function Device() {
 
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-7 sm:px-8">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-[22px] font-medium tracking-tight">Device bridge</h1>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">
-            The firmware and the one polling endpoint behind it: quotes, headlines, and any price alert that just
-            crossed.
-          </p>
+      <div className="mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-heading text-[24px] font-semibold leading-none tracking-[-0.015em] text-foreground sm:text-[27px]">
+              Device bridge
+            </h1>
+            <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
+              <span className="num not-italic">{device?.name || "Cardputer"}</span>
+              {" · "}
+              <span className="num not-italic">{host}</span>
+              {" · "}
+              <span className="num not-italic">{device?.refresh_seconds || 15}s</span>
+              {" · "}
+              <span className="num not-italic">{symbols.length}</span> symbols · last ping{" "}
+              <span className="num not-italic">{fmtTime(device?.last_seen)}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="num flex items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">
+              <Cpu className="h-3 w-3" />
+              {device?.installed_version || "NO BUILD"}
+              {device?.installed_tag && <span className="text-[9px] text-primary/70">{device.installed_tag}</span>}
+            </span>
+            <span
+              className={`num flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[10px] tracking-[0.1em] ${
+                online ? "border-up/40 text-up" : "border-border text-muted-foreground"
+              }`}
+            >
+              {online ? "POLLING" : "SILENT"}
+            </span>
+            <NavLink
+              to="/flash"
+              className="keycap flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+            >
+              <Usb className="h-3 w-3" /> Flasher
+            </NavLink>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="num flex items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">
-            <Cpu className="h-3 w-3" />
-            {device?.installed_version || "NO BUILD"}
-            {device?.installed_tag && (
-              <span className="text-[9px] text-primary/70">{device.installed_tag}</span>
-            )}
-          </span>
-          <span
-            className={`flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[10px] tracking-[0.12em] ${
-              online ? "border-up/40 text-up" : "border-border text-muted-foreground"
-            }`}
-          >
-            <Cpu className="h-3 w-3" /> {online ? "POLLING" : "NO PINGS YET"}
-          </span>
-        </div>
+        <div className="mt-3 border-t border-border" />
       </div>
 
       {error && (
         <div className="mb-4 rounded-sm border border-down/30 bg-down/10 px-3.5 py-2 text-[12px] text-down">{error}</div>
       )}
 
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
         <section className="min-w-0 space-y-6">
           <C5BridgeCard device={device} />
 
@@ -203,87 +234,66 @@ export default function Device() {
             </div>
             <div className="space-y-3 p-4">
               <CodeBlock code={feedUrl} label="Copy feed URL" />
-              <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground">
-                <span>
-                  <span className="text-primary">d</span> quotes
-                </span>
-                <span>
-                  <span className="text-primary">n</span> headlines
-                </span>
-                <span>
-                  <span className="text-primary">?symbols=</span> override
-                </span>
-              </div>
+
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={testFeed}
-                  className="flex items-center gap-1.5 rounded-sm border border-border px-2.5 py-1.5 text-[10px] tracking-[0.12em] text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                  className="keycap flex items-center gap-1.5 px-2.5 py-1.5 text-[10.5px] text-muted-foreground"
                 >
-                  <RefreshCw className="h-3 w-3" /> TEST FEED
+                  <RefreshCw className="h-3 w-3" /> Test feed
                 </button>
                 <button
                   onClick={regenerateKey}
-                  className="flex items-center gap-1.5 rounded-sm border border-border px-2.5 py-1.5 text-[10px] tracking-[0.12em] text-muted-foreground transition-colors hover:border-down/40 hover:text-down"
+                  className="keycap flex items-center gap-1.5 px-2.5 py-1.5 text-[10.5px] text-muted-foreground hover:text-down"
                 >
-                  <KeyRound className="h-3 w-3" /> ROTATE KEY
+                  <KeyRound className="h-3 w-3" /> Rotate key
                 </button>
-                <span className="num text-[10px] text-muted-foreground">
-                  Last ping {fmtTime(device?.last_seen)}
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  d quotes · n headlines · ?symbols= override
                 </span>
               </div>
+
               {previewError && <p className="text-[11px] text-down">{previewError}</p>}
+
               {payload && (
                 <div>
                   <div className="label-xs mb-1.5">Live response</div>
                   <CodeBlock code={payload} label="Copy payload" />
                 </div>
               )}
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                The device key is the only credential on the feed. It returns the tape quotes, up to eight market
-                headlines, and one entry per armed alert whose level the price just crossed. Keep the URL out of
-                screenshots.
-              </p>
-            </div>
-          </div>
 
-          <div className="rounded-md border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <h2 className="label-xs">Night Heron ADV</h2>
-              <span className="num text-[10px] text-muted-foreground">
-                {NIGHT_HERON.build.toUpperCase()} · PLATFORMIO
-              </span>
-            </div>
-            <div className="p-4">
-              <NightHeronPanel />
+              <Fold title="Curl" hint="LOCAL">
+                <CodeBlock code={curl} label="Copy curl" />
+              </Fold>
             </div>
           </div>
 
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
               <h2 className="label-xs">Build &amp; flash</h2>
-              <span className="num text-[10px] text-muted-foreground">ESP32-S3</span>
+              <span className="num text-[10px] text-muted-foreground">
+                {NIGHT_HERON.build.toUpperCase()} · ESP32-S3
+              </span>
             </div>
-            <div className="p-4">
-              <NightHeronBuild />
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <h2 className="label-xs">Night Heron — single-file build</h2>
-              <span className="num text-[10px] text-muted-foreground">ARDUINO C++</span>
-            </div>
-            <div className="space-y-4 p-4">
+            <div className="space-y-3 p-4">
               <FastPath firmware={firmware} />
-              <div>
-                <div className="label-xs mb-1.5">Sketch — edit the two WiFi lines</div>
-                <CodeBlock code={firmware} label="Copy firmware" filename="nightheron.ino" />
-              </div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                The board pulls its own quotes from Yahoo over HTTPS — no key, no server — with the three indices on
-                the top strip and your tape below. It also takes commands over USB: open the Serial console for HELP,
-                PING, TAPE, IDX, SYMS and REFRESH.
-              </p>
+
+              <Fold title="Single-file sketch" hint="ARDUINO C++">
+                <div className="space-y-2">
+                  <CodeBlock code={firmware} label="Copy firmware" filename="nightheron.ino" />
+                  <p className="text-[10.5px] text-muted-foreground">
+                    Pulls Yahoo over HTTPS — no key, no server.
+                  </p>
+                </div>
+              </Fold>
+
+              <Fold title="PlatformIO steps &amp; commands" hint={NIGHT_HERON.verified}>
+                <NightHeronBuild />
+              </Fold>
+
+              <Fold title="ADV notes · modes &amp; specs" hint={NIGHT_HERON.build}>
+                <NightHeronPanel />
+              </Fold>
             </div>
           </div>
         </section>
@@ -333,9 +343,6 @@ export default function Device() {
             >
               {saving ? "SAVING…" : "SAVE SETTINGS"}
             </button>
-            <p className="mt-2 text-center text-[10px] text-muted-foreground">
-              The interval is written into the firmware snippet.
-            </p>
           </form>
 
           <div className="rounded-md border border-border bg-card p-4">
@@ -348,7 +355,10 @@ export default function Device() {
                 >
                   MACRO TAPE
                 </button>
-                <button onClick={useWatchlist} className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
+                <button
+                  onClick={useWatchlist}
+                  className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary"
+                >
                   USE WATCHLIST
                 </button>
               </div>
@@ -389,20 +399,7 @@ export default function Device() {
                 <Plus className="h-3.5 w-3.5" />
               </button>
             </form>
-            <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-              Up to 12 tickers — about the limit a 240×135 screen can show at a glance. S&amp;P 500, DJIA and
-              NASDAQ always sit on the top strip.
-            </p>
-          </div>
-
-          <div className="rounded-md border border-border bg-card p-4">
-            <h2 className="label-xs">Quick check</h2>
-            <div className="mt-2.5">
-              <CodeBlock code={curl} label="Copy curl" />
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
-              Run this from any machine on the same network to confirm the payload before flashing the board.
-            </p>
+            <p className="mt-2 text-[10px] text-muted-foreground">Up to 12 — indices stay on the top strip.</p>
           </div>
         </aside>
       </div>
