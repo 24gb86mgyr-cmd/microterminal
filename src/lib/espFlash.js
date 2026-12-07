@@ -127,6 +127,7 @@ export class EspFlasher {
       }
     }
     if (start < 0) {
+      this.keepNoise();
       this.buf = new Uint8Array(0);
       return null;
     }
@@ -144,6 +145,22 @@ export class EspFlasher {
     const frame = this.buf.slice(start + 1, end);
     this.buf = this.buf.slice(end);
     return slipDecode(frame);
+  }
+
+  // Anything the board prints while it is not answering (a boot log, mostly) is
+  // kept as readable text, so the log can show what the port is really doing.
+  keepNoise() {
+    this.noise = this.noise || "";
+    if (!this.buf.length || this.noise.length >= 160) return;
+    this.noise += Array.from(this.buf.slice(0, 40))
+      .map((byte) => (byte >= 32 && byte < 127 ? String.fromCharCode(byte) : " "))
+      .join("");
+  }
+
+  takeNoise() {
+    const text = (this.noise || "").replace(/\s+/g, " ").trim();
+    this.noise = "";
+    return text;
   }
 
   async readPacket(timeout) {
@@ -245,7 +262,24 @@ export class EspFlasher {
         await this.start();
         return true;
       } catch {
-        /* the device is still re-enumerating */
+        // The board can come back as a fresh port entry; take that one instead.
+        try {
+          const ports = (await navigator.serial.getPorts()) || [];
+          const info = this.port.getInfo?.() || {};
+          const match = ports.find((candidate) => {
+            const found = candidate.getInfo?.() || {};
+            return found.usbVendorId === info.usbVendorId && found.usbProductId === info.usbProductId;
+          });
+          if (match && match !== this.port) {
+            this.port = match;
+            await this.port.open({ baudRate: BAUD });
+            this.buf = new Uint8Array(0);
+            await this.start();
+            return true;
+          }
+        } catch {
+          /* still away */
+        }
       }
     }
     return false;
@@ -269,13 +303,16 @@ export class EspFlasher {
   // Sync comes first, with no reset: a board already sitting in the ROM
   // downloader (G0 held while the cable goes in) answers immediately, while on
   // the S3's native USB the control lines reset the core and drop the port.
-  // Only a board that stays silent gets the classic DTR/RTS reset.
+  // A board that stays silent gets one control-line reset, then a long listen so
+  // the G0 + reset dance can be done while the flasher is already waiting.
   async enterBootloader() {
     this.log("looking for the bootloader");
-    if (await this.findBootloader()) {
+    if (await this.findBootloader(4)) {
       this.log("bootloader answered");
       return;
     }
+    const noise = this.takeNoise();
+    if (noise) this.log(`board said: ${noise.slice(0, 90)}`);
 
     this.log("no answer — resetting with the control lines");
     await this.signals({ dtr: false, rts: true });
@@ -284,13 +321,22 @@ export class EspFlasher {
     await sleep(150);
     await this.signals({ dtr: false });
     await this.reopen();
-    if (await this.findBootloader()) {
+    if (await this.findBootloader(4)) {
       this.log("bootloader answered after reset");
       return;
     }
 
+    this.log("listening — hold G0, tap reset, then let go");
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      if (await this.findBootloader(3)) {
+        this.log("bootloader answered");
+        return;
+      }
+    }
+
     throw new Error(
-      "The board is not in the bootloader. Unplug it, hold the G0 side button, plug it back in, then press Flash again."
+      "The board never answered. Hold the G0 side button, tap reset (or unplug and replug the cable), let go of G0, then press Flash again."
     );
   }
 

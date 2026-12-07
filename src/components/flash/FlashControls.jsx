@@ -98,8 +98,9 @@ export default function FlashControls({
       )}
 
       <p className="mt-3 max-w-[52ch] text-center text-[10.5px] leading-relaxed text-muted-foreground">
-        Having trouble? Use Chrome, Edge or another browser with WebSerial support, over HTTPS — and hold G0 while
-        plugging the board in if it does not answer. The app image is written at 0x{APP_OFFSET.toString(16)}.
+        Having trouble? Chrome or Edge on a desktop, over HTTPS. If the board does not answer: hold G0, tap reset, then
+        let go — the flasher keeps listening for 20 seconds. The app image is written at 0x
+        {APP_OFFSET.toString(16)}.
       </p>
     </div>
   );
