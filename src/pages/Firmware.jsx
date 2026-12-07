@@ -91,7 +91,7 @@ export default function Firmware() {
               Firmware
             </h1>
             <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
-              Build, publish and flash · <span className="num not-italic">{NIGHT_HERON.build}</span>
+              Build and flash · <span className="num not-italic">{NIGHT_HERON.build}</span>
             </p>
           </div>
           <span className="num flex shrink-0 items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">

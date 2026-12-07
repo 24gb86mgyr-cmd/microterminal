@@ -3,17 +3,20 @@ import { publishRelease } from "@/lib/firmwareReleases";
 import { exportTag } from "@/lib/firmwareExport";
 import { SA_VERSION } from "@/lib/saConsole";
 
-const IDLE_STAGES = { build: "idle", publish: "idle", flash: "idle" };
+const IDLE_STAGES = { build: "idle", flash: "idle" };
 
-// One click runs the three steps in order: generate the package from the device
-// record, publish the staged .bin as a tagged stable release, then write that
-// release to the board. Nothing is typed, nothing is picked twice.
+// One button, two steps: build the package from the device record and settle on
+// the newest compiled binary, then write that binary to the board. A .bin staged
+// here is published first, so a fresh compile goes out without any form.
 export default function useFirmwarePipeline({ generate, flasher }) {
   const [file, setFile] = useState(null);
   const [stages, setStages] = useState(IDLE_STAGES);
   const [error, setError] = useState("");
   const [running, setRunning] = useState(false);
   const [published, setPublished] = useState(null);
+
+  const releases = flasher.releases || [];
+  const latest = releases.find((item) => item.channel === "stable") || releases[0] || null;
 
   function stage(key, value) {
     setStages((prev) => ({ ...prev, [key]: value }));
@@ -31,37 +34,30 @@ export default function useFirmwarePipeline({ generate, flasher }) {
     setRunning(true);
     setError("");
     setPublished(null);
-    setStages({ build: "run", publish: "idle", flash: "idle" });
+    setStages({ build: "run", flash: "idle" });
 
     try {
-      // 1 — the package is built from the device record: no inputs to fill in.
+      // Build — the package is generated, and the binary is either the staged
+      // one (published now) or the newest release already in the registry.
       generate();
-      stage("build", "done");
-
-      // 2 — a staged .bin becomes a tagged stable release; otherwise the build
-      // already selected in the registry is the one that gets written.
-      stage("publish", "run");
-      let target = flasher.release;
+      let target = latest;
       if (file) {
         target = await publishRelease({
           file,
           version: SA_VERSION,
           tag: exportTag(),
           channel: "stable",
-          notes: "one-click run",
+          notes: "build and flash",
         });
         setPublished(target);
-        flasher.selectRelease(target.id);
-        flasher.chooseFile(null);
         flasher.reload();
-        stage("publish", "done");
-      } else if (target) {
-        stage("publish", "skip");
-      } else {
-        throw new Error("No binary yet — stage the compiled .bin here once, then run again.");
       }
+      if (!target) throw new Error("No compiled .bin yet — compile once with flash.sh from the package, then publish it.");
+      if (target.id !== flasher.releaseId) flasher.selectRelease(target.id);
+      flasher.chooseFile(null);
+      stage("build", "done");
 
-      // 3 — write it over USB.
+      // Flash — straight over USB serial.
       stage("flash", "run");
       const result = await flasher.flash(target);
       if (!result.ok) throw new Error(result.error || "The flash failed.");
@@ -69,9 +65,7 @@ export default function useFirmwarePipeline({ generate, flasher }) {
     } catch (err) {
       setError(err?.message || "The run stopped.");
       setStages((prev) => ({
-        ...prev,
         build: prev.build === "run" ? "error" : prev.build,
-        publish: prev.publish === "run" ? "error" : prev.publish,
         flash: prev.flash === "run" ? "error" : prev.flash,
       }));
     } finally {
@@ -79,5 +73,5 @@ export default function useFirmwarePipeline({ generate, flasher }) {
     }
   }
 
-  return { file, chooseFile, stages, error, running, published, run };
+  return { file, chooseFile, stages, error, running, published, latest, run };
 }
