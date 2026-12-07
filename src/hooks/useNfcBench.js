@@ -28,7 +28,7 @@ export default function useNfcBench({ device, serial } = {}) {
   }, [device && device.id]);
 
   const push = useCallback((tone, text) => {
-    setLog((prev) => [...prev, { id: nextId.current++, tone, text: String(text ?? "") }].slice(-40));
+    setLog((prev) => [...prev, { id: nextId.current++, at: Date.now(), tone, text: String(text ?? "") }].slice(-40));
   }, []);
 
   const run = useCallback(

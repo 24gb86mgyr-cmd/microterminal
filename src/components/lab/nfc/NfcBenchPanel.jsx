@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Nfc } from "lucide-react";
 import { fmtTime } from "@/lib/format";
 import useNfcBench from "@/hooks/useNfcBench";
@@ -11,22 +11,27 @@ const ARM_MS = 30000;
 
 export default function NfcBenchPanel({ device, serial }) {
   const { reading, log, run, busy, link } = useNfcBench({ device, serial });
-  const [armed, setArmed] = useState(false);
-  const armTimer = useRef(null);
+  const [now, setNow] = useState(Date.now());
+  const [armUntil, setArmUntil] = useState(0);
 
-  useEffect(() => () => clearTimeout(armTimer.current), []);
+  // One clock drives both the arm countdown and the age of the stored reading,
+  // so a bench left alone shows STALE instead of a value that looks live.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const armed = armUntil > now;
+  const armLeft = armed ? Math.ceil((armUntil - now) / 1000) : 0;
 
   const send = useCallback(
     async (verb) => {
       const answer = await run(verb);
       const upper = verb.toUpperCase();
       if (upper === "NFC ARM" && /armed/i.test(answer)) {
-        setArmed(true);
-        clearTimeout(armTimer.current);
-        armTimer.current = setTimeout(() => setArmed(false), ARM_MS);
+        setArmUntil(Date.now() + ARM_MS);
       } else if (upper.startsWith("NFC WRITE") || upper.startsWith("NFC NDEF WRITE") || upper.startsWith("NFC EMU")) {
-        setArmed(false);
-        clearTimeout(armTimer.current);
+        setArmUntil(0);
       }
       return answer;
     },
@@ -35,6 +40,7 @@ export default function NfcBenchPanel({ device, serial }) {
 
   const data = (reading && reading.data) || {};
   const uid = data.uid || "";
+  const age = reading && reading.at ? Math.max(0, Math.round((now - new Date(reading.at).getTime()) / 1000)) : null;
 
   const stats = [
     { label: "Protocol", value: data.protocol || "—", tone: data.protocol ? "text-primary" : "text-foreground" },
@@ -52,6 +58,9 @@ export default function NfcBenchPanel({ device, serial }) {
           <span className="label-xs hidden truncate sm:inline">read · write · emulate</span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
+          <span className="num font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">
+            {age === null ? "no read" : age < 90 ? `live · ${age}s` : `stale · ${Math.round(age / 60)}m`}
+          </span>
           <span className="num font-mono text-[9px] uppercase tracking-[0.1em] text-muted-foreground">{link}</span>
           <span
             className={`flex items-center gap-1.5 rounded-sm border bg-card px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] ${
@@ -96,7 +105,7 @@ export default function NfcBenchPanel({ device, serial }) {
         </div>
       </div>
 
-      <NfcControls run={send} busy={busy} armed={armed} />
+      <NfcControls run={send} busy={busy} armed={armed} armLeft={armLeft} />
 
       <NfcBenchLog log={log} />
 

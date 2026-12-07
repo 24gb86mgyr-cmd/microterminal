@@ -21,9 +21,14 @@ export default function NfcBenchLog({ log }) {
           </p>
         ) : (
           log.slice(-8).map((entry) => (
-            <p key={entry.id} className={`num whitespace-pre-wrap break-words text-[10.5px] leading-relaxed ${TONES[entry.tone] || TONES.out}`}>
-              {entry.tone === "in" ? "nh> " : ""}
-              {entry.text}
+            <p key={entry.id} className={`num flex gap-1.5 whitespace-pre-wrap break-words text-[10.5px] leading-relaxed ${TONES[entry.tone] || TONES.out}`}>
+              <span className="shrink-0 text-screen-muted">
+                {new Date(entry.at).toLocaleTimeString("en-US", { hour12: false })}
+              </span>
+              <span className="min-w-0 break-words">
+                {entry.tone === "in" ? "nh> " : ""}
+                {entry.text}
+              </span>
             </p>
           ))
         )}

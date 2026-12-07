@@ -3,7 +3,7 @@ import NfcOpCard, { BTN, FIELD } from "@/components/lab/nfc/NfcOpCard";
 
 const FAMILIES = ["A", "B", "F", "V", "ALL"];
 
-export default function NfcControls({ run, busy, armed }) {
+export default function NfcControls({ run, busy, armed, armLeft }) {
   const [family, setFamily] = useState("ALL");
   const [readBlock, setReadBlock] = useState("4");
   const [writeBlock, setWriteBlock] = useState("4");
@@ -37,7 +37,7 @@ export default function NfcControls({ run, busy, armed }) {
         </button>
       </NfcOpCard>
 
-      <NfcOpCard title="Session" hint={armed ? "armed" : "closed"}>
+      <NfcOpCard title="Session" hint={armed ? `armed · ${armLeft}s` : "closed"}>
         <button type="button" disabled={busy} onClick={() => run("NFC ARM")} className={`${BTN} w-full`}>
           Arm 30 s
         </button>
@@ -69,7 +69,7 @@ export default function NfcControls({ run, busy, armed }) {
         </div>
       </NfcOpCard>
 
-      <NfcOpCard title="Write block" hint={armed ? "armed" : "arm first"}>
+      <NfcOpCard title="Write block" hint={armed ? `armed · ${armLeft}s` : "arm first"}>
         <div className="flex gap-1.5">
           <input
             value={writeBlock}
@@ -135,7 +135,7 @@ export default function NfcControls({ run, busy, armed }) {
         </button>
       </NfcOpCard>
 
-      <NfcOpCard title="Emulate" hint={armed ? "armed" : "arm first"}>
+      <NfcOpCard title="Emulate" hint={armed ? `armed · ${armLeft}s` : "arm first"}>
         <div className="flex gap-1.5">
           {["A", "F"].map((item) => (
             <button
