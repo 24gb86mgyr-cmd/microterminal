@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { HardDriveDownload } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { HardDriveDownload, Usb } from "lucide-react";
 import { downloadRelease, fmtBytes, stamp } from "@/lib/firmwareReleases";
 import ReleaseUpload from "@/components/firmware/ReleaseUpload";
 import ReleaseRow from "@/components/firmware/ReleaseRow";
@@ -81,6 +82,12 @@ export default function ReleaseList({ defaultTag }) {
                     {stamp(latestStable.built_at || latestStable.created_date)}
                   </div>
                 </div>
+                <NavLink
+                  to="/flash"
+                  className="keycap flex shrink-0 items-center gap-1.5 rounded-sm px-3 py-2 text-[10px] tracking-[0.12em] text-muted-foreground"
+                >
+                  <Usb className="h-3.5 w-3.5" /> FLASH
+                </NavLink>
                 <button
                   type="button"
                   onClick={() => pull(latestStable)}

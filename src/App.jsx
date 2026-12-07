@@ -18,6 +18,7 @@ import Power from '@/pages/Power';
 import Chronos from '@/pages/Chronos';
 import Lab from '@/pages/Lab';
 import Firmware from '@/pages/Firmware';
+import Flash from '@/pages/Flash';
 import Ble from '@/pages/Ble';
 import Lora from '@/pages/Lora';
 import Gnss from '@/pages/Gnss';
@@ -82,6 +83,7 @@ const AuthenticatedApp = () => {
           <Route path="/chronos" element={<Chronos />} />
           <Route path="/lab" element={<Lab />} />
           <Route path="/firmware" element={<Firmware />} />
+          <Route path="/flash" element={<Flash />} />
         </Route>
       </Route>
 

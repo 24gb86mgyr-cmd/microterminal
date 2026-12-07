@@ -1,0 +1,158 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { BAUD, EspFlasher } from "@/lib/espFlash";
+
+const clock = () => new Date().toLocaleTimeString("en-US", { hour12: false });
+
+// The flasher's whole state machine: registry, chosen image, port, progress.
+export default function useFlasher() {
+  const supported = typeof navigator !== "undefined" && "serial" in navigator;
+
+  const [releases, setReleases] = useState(null);
+  const [releaseId, setReleaseId] = useState("");
+  const [file, setFile] = useState(null);
+  const [phase, setPhase] = useState("idle");
+  const [progress, setProgress] = useState({ written: 0, total: 0 });
+  const [log, setLog] = useState([]);
+  const [error, setError] = useState("");
+  const [blocked, setBlocked] = useState(false);
+
+  const portRef = useRef(null);
+  const busyRef = useRef(false);
+
+  const say = useCallback((text, tone = "muted") => {
+    setLog((prev) => [...prev.slice(-300), { id: `${Date.now()}-${Math.random()}`, at: clock(), text, tone }]);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const page = await base44.entities.FirmwareRelease.list({ sort: "-created_date", limit: 50 });
+      const items = page.items || [];
+      setReleases(items);
+      setReleaseId((prev) => prev || (items.find((item) => item.channel === "stable") || items[0])?.id || "");
+    } catch (err) {
+      setReleases([]);
+      setError(err?.message || "Could not read the release registry.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const release = (releases || []).find((item) => item.id === releaseId) || null;
+  const busy = phase !== "idle" && phase !== "done" && phase !== "error";
+
+  const chooseFile = useCallback((picked) => {
+    setFile(picked || null);
+    if (picked) say(`local image ${picked.name}`, "info");
+  }, [say]);
+
+  // A release and a local file are two sources for the same image: picking one
+  // drops the other so the panel never flashes something it did not show.
+  const selectRelease = useCallback((id) => {
+    setReleaseId(id);
+    setFile(null);
+  }, []);
+
+  async function openPort() {
+    if (!supported) throw new Error("This browser cannot reach USB serial. Use Chrome or Edge on a desktop.");
+    let port = portRef.current;
+    if (!port) {
+      try {
+        const known = await navigator.serial.getPorts();
+        port = (known && known[0]) || (await navigator.serial.requestPort());
+      } catch (err) {
+        if (err?.name === "SecurityError") {
+          setBlocked(true);
+          throw new Error("The preview frame blocks USB serial — open this page in its own tab, then flash.");
+        }
+        if (err?.name === "NotFoundError") throw new Error("No port chosen.");
+        throw err;
+      }
+      portRef.current = port;
+    }
+    if (!port.readable) await port.open({ baudRate: BAUD });
+    return port;
+  }
+
+  async function imageBytes() {
+    if (file) return new Uint8Array(await file.arrayBuffer());
+    if (!release) throw new Error("Pick a release or a local .bin first.");
+    const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
+      file_uri: release.binary_uri,
+      expires_in: 300,
+    });
+    const response = await fetch(signed_url);
+    if (!response.ok) throw new Error(`The release could not be read (${response.status}).`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  const flash = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setError("");
+    setPhase("port");
+    setProgress({ written: 0, total: 0 });
+
+    let flasher = null;
+    try {
+      const port = await openPort();
+      say("port open at 115200", "info");
+
+      flasher = new EspFlasher(port, { log: (text) => say(text, "info") });
+      await flasher.start();
+
+      await flasher.enterBootloader();
+
+      const bytes = await imageBytes();
+      say(`image ${(bytes.length / 1024).toFixed(0)} KB`, "info");
+
+      await flasher.flash(bytes, {
+        onPhase: setPhase,
+        onProgress: (written, total) => setProgress({ written, total }),
+      });
+
+      setPhase("done");
+      say("flashed — the board is restarting", "ok");
+    } catch (err) {
+      const message = err?.message || "The flash failed.";
+      setPhase("error");
+      setError(message);
+      say(message, "down");
+    } finally {
+      try {
+        await flasher?.close();
+      } catch {
+        /* the board rebooted before the port could be released */
+      }
+      portRef.current = null;
+      busyRef.current = false;
+    }
+  }, [say]);
+
+  const reset = useCallback(() => {
+    setPhase("idle");
+    setError("");
+    setProgress({ written: 0, total: 0 });
+  }, []);
+
+  return {
+    supported,
+    blocked,
+    releases,
+    release,
+    releaseId,
+    selectRelease,
+    file,
+    chooseFile,
+    phase,
+    busy,
+    progress,
+    log,
+    error,
+    flash,
+    reset,
+    reload: load,
+  };
+}
