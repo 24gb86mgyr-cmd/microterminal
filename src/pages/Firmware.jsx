@@ -5,11 +5,11 @@ import ExportForm from "@/components/firmware/ExportForm";
 import ExportFiles from "@/components/firmware/ExportFiles";
 import ReleaseList from "@/components/firmware/ReleaseList";
 import FlashPanel from "@/components/flash/FlashPanel";
+import PipelineBar from "@/components/firmware/PipelineBar";
 import useFlasher from "@/hooks/useFlasher";
+import useFirmwarePipeline from "@/hooks/useFirmwarePipeline";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
 import { NIGHT_HERON } from "@/lib/nightHeron";
-
-const STEPS = ["Generate package", "Publish the .bin", "Flash the board"];
 
 // One page for the whole firmware life of the board: build the package, publish
 // the compiled binary, then write it over USB. The release list is the picker —
@@ -21,6 +21,7 @@ export default function Firmware() {
   const [symbols, setSymbols] = useState([]);
   const [refresh, setRefresh] = useState("15");
   const [pkg, setPkg] = useState(null);
+  const pipeline = useFirmwarePipeline({ generate, flasher });
 
   useEffect(() => {
     let alive = true;
@@ -102,17 +103,7 @@ export default function Firmware() {
         <div className="mt-3 border-t border-border" />
       </div>
 
-      <ol className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
-        {STEPS.map((step, i) => (
-          <li key={step} className="flex items-center gap-3">
-            <span>
-              <span className="mr-1.5 text-primary/70">{i + 1}</span>
-              {step}
-            </span>
-            {i < STEPS.length - 1 && <span className="text-border">/</span>}
-          </li>
-        ))}
-      </ol>
+      <PipelineBar pipeline={pipeline} />
 
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <ExportForm

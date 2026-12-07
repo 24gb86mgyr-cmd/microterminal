@@ -2,6 +2,8 @@
 // build script produces the .bin and this app stores, checksums and serves it.
 
 import { base44 } from "@/api/base44Client";
+import { NIGHT_HERON } from "@/lib/nightHeron";
+import { SA_VERSION } from "@/lib/saConsole";
 
 export const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -37,6 +39,31 @@ export async function sha256Hex(file) {
   return Array.from(new Uint8Array(digest))
     .map((byte) => byte.toString(16).padStart(2, "0"))
     .join("");
+}
+
+// The one publish path: validates, checksums, stores and records a binary. Both
+// the manual form and the one-click run go through it, so they cannot drift.
+export async function publishRelease({ file, version, tag, channel = "canary", notes = "" }) {
+  if (!file) throw new Error("Choose the compiled .bin first.");
+  if (!/\.bin$/i.test(file.name)) throw new Error("Only the compiled .bin is accepted.");
+  if (file.size > MAX_BYTES) throw new Error(`Keep the binary under ${fmtBytes(MAX_BYTES)}.`);
+  const tagValue = cleanTag(tag);
+  if (!tagValue) throw new Error("Give the release a tag, e.g. nh-20261205-184900.");
+
+  const checksum = await sha256Hex(file);
+  const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+  return await base44.entities.FirmwareRelease.create({
+    tag: tagValue,
+    version: String(version || "").trim() || SA_VERSION,
+    channel,
+    firmware: NIGHT_HERON.build,
+    binary_name: file.name,
+    binary_uri: file_uri,
+    binary_bytes: file.size,
+    checksum,
+    notes: String(notes || "").trim(),
+    built_at: new Date().toISOString(),
+  });
 }
 
 // Signs the stored binary and hands it to the browser as a download.

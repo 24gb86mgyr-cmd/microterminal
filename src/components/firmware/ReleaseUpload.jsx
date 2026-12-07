@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { base44 } from "@/api/base44Client";
 import { Loader2, Upload } from "lucide-react";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { SA_VERSION } from "@/lib/saConsole";
-import { cleanTag, fmtBytes, MAX_BYTES, sha256Hex } from "@/lib/firmwareReleases";
+import { fmtBytes, publishRelease } from "@/lib/firmwareReleases";
 
 const field =
   "mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none";
@@ -31,41 +30,10 @@ export default function ReleaseUpload({ defaultTag, onPublished }) {
 
   async function publish(event) {
     event.preventDefault();
-    if (!file) {
-      setError("Choose the compiled .bin first.");
-      return;
-    }
-    if (!/\.bin$/i.test(file.name)) {
-      setError("Only the compiled .bin is accepted.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError(`Keep the binary under ${fmtBytes(MAX_BYTES)}.`);
-      return;
-    }
-    const tagValue = cleanTag(tag);
-    if (!tagValue) {
-      setError("Give the release a tag, e.g. nh-20261205-184900.");
-      return;
-    }
-
     setBusy(true);
     setError("");
     try {
-      const checksum = await sha256Hex(file);
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      await base44.entities.FirmwareRelease.create({
-        tag: tagValue,
-        version: version.trim() || SA_VERSION,
-        channel,
-        firmware: NIGHT_HERON.build,
-        binary_name: file.name,
-        binary_uri: file_uri,
-        binary_bytes: file.size,
-        checksum,
-        notes: notes.trim(),
-        built_at: new Date().toISOString(),
-      });
+      await publishRelease({ file, version, tag, channel, notes });
       setFile(null);
       setNotes("");
       touched.current = false;

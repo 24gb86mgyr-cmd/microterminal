@@ -48,7 +48,7 @@ export default function FlashPanel({ flasher }) {
           phase={phase}
           busy={busy}
           progress={progress}
-          onFlash={flasher.flash}
+          onFlash={() => flasher.flash()}
           onReset={flasher.reset}
           onDownload={() => release && downloadRelease(release)}
           canDownload={Boolean(release) && !busy}

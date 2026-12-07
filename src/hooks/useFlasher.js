@@ -89,11 +89,13 @@ export default function useFlasher() {
     return port;
   }
 
-  async function imageBytes() {
-    if (file) return new Uint8Array(await file.arrayBuffer());
-    if (!release) throw new Error("Pick a release or a local .bin first.");
+  async function imageBytes(explicit, chosen) {
+    // The one-click run names the release it just published and writes exactly
+    // that; the panel keeps letting a locally picked file win.
+    if (!explicit && file) return new Uint8Array(await file.arrayBuffer());
+    if (!chosen) throw new Error("Pick a release or a local .bin first.");
     const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({
-      file_uri: release.binary_uri,
+      file_uri: chosen.binary_uri,
       expires_in: 300,
     });
     const response = await fetch(signed_url);
@@ -119,8 +121,11 @@ export default function useFlasher() {
     }
   }
 
-  const flash = useCallback(async () => {
-    if (busyRef.current) return;
+  // A caller may name the build to write (the one-click run publishes first and
+  // flashes that release); otherwise the selected one is used.
+  const flash = useCallback(async (target) => {
+    if (busyRef.current) return { ok: false, error: "A flash is already running." };
+    const chosen = target || release;
     busyRef.current = true;
     setError("");
     setPhase("port");
@@ -140,7 +145,7 @@ export default function useFlasher() {
 
       await flasher.enterBootloader();
 
-      const bytes = await imageBytes();
+      const bytes = await imageBytes(target, chosen);
       say(`image ${(bytes.length / 1024).toFixed(0)} KB`, "info");
 
       await flasher.flash(bytes, {
@@ -150,9 +155,10 @@ export default function useFlasher() {
 
       // Record the build before announcing the finish, so a page reading the
       // device on "done" already sees the new version.
-      await remember(release);
+      await remember(chosen);
       setPhase("done");
       say("flashed — the board is restarting", "ok");
+      return { ok: true };
     } catch (err) {
       const message = err?.message || "The flash failed.";
       setPhase("error");
@@ -160,6 +166,7 @@ export default function useFlasher() {
       // A blocked frame fails the same way every attempt: the alert says it once,
       // so the log does not fill with identical lines.
       if (!/preview frame blocks/i.test(message)) say(message, "down");
+      return { ok: false, error: message };
     } finally {
       try {
         await flasher?.close();
