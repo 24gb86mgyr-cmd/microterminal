@@ -1,5 +1,5 @@
 import React from "react";
-import { Download, Usb } from "lucide-react";
+import { Download, ExternalLink, Usb } from "lucide-react";
 import { APP_OFFSET } from "@/lib/espFlash";
 
 const LINE = {
@@ -25,9 +25,13 @@ export default function FlashControls({
   error,
   supported,
   blocked,
+  onOpenTab,
 }) {
   const percent = progress.total ? Math.round((progress.written / progress.total) * 100) : phase === "done" ? 100 : 0;
   const label = busy ? "INSTALLING" : phase === "done" ? "FLASH AGAIN" : phase === "error" ? "RETRY" : "INSTALL";
+  const status = blocked
+    ? "USB serial is blocked in this preview frame — open the page in its own tab."
+    : LINE[phase] || LINE.idle;
   const barTone = phase === "error" ? "bg-down" : phase === "done" ? "bg-up" : "bg-primary";
 
   return (
@@ -39,7 +43,7 @@ export default function FlashControls({
       >
         {percent}%
       </div>
-      <p className="mt-2 text-center text-[12px] leading-relaxed text-muted-foreground">{LINE[phase] || LINE.idle}</p>
+      <p className="mt-2 text-center text-[12px] leading-relaxed text-muted-foreground">{status}</p>
 
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
         <div className={`h-full rounded-full transition-all ${barTone}`} style={{ width: `${percent}%` }} />
@@ -48,11 +52,12 @@ export default function FlashControls({
       <div className="mt-4 flex w-full flex-col gap-2 sm:flex-row">
         <button
           type="button"
-          onClick={onFlash}
-          disabled={disabled || busy || !supported}
+          onClick={blocked ? onOpenTab : onFlash}
+          disabled={blocked ? false : disabled || busy || !supported}
           className="keycap-primary flex flex-1 items-center justify-center gap-2 rounded-sm px-4 py-3 text-[11.5px] font-semibold tracking-[0.16em] disabled:opacity-50"
         >
-          <Usb className="h-4 w-4" /> {label}
+          {blocked ? <ExternalLink className="h-4 w-4" /> : <Usb className="h-4 w-4" />}
+          {blocked ? "OPEN IN NEW TAB" : label}
         </button>
         <button
           type="button"
@@ -80,16 +85,16 @@ export default function FlashControls({
         </p>
       )}
 
-      {blocked && (
+      {blocked ? (
         <p className="mt-3 w-full border-l-2 border-alert/50 bg-alert/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-alert">
-          The preview frame blocks USB serial — open this page in its own tab, then press Install.
+          The embedded preview cannot open a serial port. Open this page in its own tab, then press Install there.
         </p>
-      )}
-
-      {error && (
-        <p className="mt-3 w-full border-l-2 border-down/50 bg-down/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-down">
-          {error}
-        </p>
+      ) : (
+        error && (
+          <p className="mt-3 w-full border-l-2 border-down/50 bg-down/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-down">
+            {error}
+          </p>
+        )
       )}
 
       <p className="mt-3 max-w-[52ch] text-center text-[10.5px] leading-relaxed text-muted-foreground">

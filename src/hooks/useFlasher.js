@@ -65,7 +65,7 @@ export default function useFlasher() {
       } catch (err) {
         if (err?.name === "SecurityError") {
           setBlocked(true);
-          throw new Error("The preview frame blocks USB serial — open this page in its own tab, then flash.");
+          throw new Error("The preview frame blocks USB serial — open this page in its own tab to flash.");
         }
         if (err?.name === "NotFoundError") throw new Error("No port chosen.");
         throw err;
@@ -138,7 +138,9 @@ export default function useFlasher() {
       const message = err?.message || "The flash failed.";
       setPhase("error");
       setError(message);
-      say(message, "down");
+      // A blocked frame fails the same way every attempt: the alert says it once,
+      // so the log does not fill with identical lines.
+      if (!/preview frame blocks/i.test(message)) say(message, "down");
     } finally {
       try {
         await flasher?.close();

@@ -48,6 +48,7 @@ export default function Flash() {
           error={flasher.error}
           supported={flasher.supported}
           blocked={flasher.blocked}
+          onOpenTab={() => window.open(window.location.href, "_blank", "noopener,noreferrer")}
         />
         {flasher.log.length > 0 && <FlashLog log={flasher.log} />}
       </section>
