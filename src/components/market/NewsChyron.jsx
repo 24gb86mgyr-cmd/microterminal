@@ -1,13 +1,24 @@
 import React from "react";
 import useHeadlines from "@/hooks/useHeadlines";
 
+// Wire headlines often already end in " - Reuters" while the outlet also arrives as
+// `s`; drop the trailing copy so the outlet is shown once ("... — Reuters").
+function labelFor(item) {
+  const headline = String(item.h || "").trim();
+  const source = String(item.s || "").trim();
+  if (!source) return headline;
+  const escaped = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const bare = headline.replace(new RegExp(`\\s+[-–—|]\\s*${escaped}\\s*$`, "i"), "");
+  return `${bare || headline} — ${source}`;
+}
+
 // The chyron: one continuously scrolling line of market headlines, the same
 // eight the hardware receives.
 export default function NewsChyron({ deviceKey }) {
   const { headlines } = useHeadlines(deviceKey);
 
   const items = headlines.length
-    ? headlines.map((item) => (item.s ? `${item.h} — ${item.s}` : item.h))
+    ? headlines.map(labelFor)
     : ["NEWS FEED IDLE — no device key, or the headline source has not answered yet"];
 
   const line = items.join("   ·   ");
