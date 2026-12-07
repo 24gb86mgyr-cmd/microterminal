@@ -3,6 +3,8 @@ import InstrumentPage from "@/components/instruments/InstrumentPage";
 import ProtocolCard from "@/components/instruments/ProtocolCard";
 import TelemetryCard from "@/components/instruments/TelemetryCard";
 import BleDirectLink from "@/components/instruments/BleDirectLink";
+import C5RelayPanel from "@/components/ble/C5RelayPanel";
+import C5SketchCard from "@/components/ble/C5SketchCard";
 import useDevice from "@/hooks/useDevice";
 import { PROTOCOLS, protocolCurl } from "@/lib/protocols";
 import { fmtTime } from "@/lib/format";
@@ -34,6 +36,8 @@ export default function Ble() {
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <BleDirectLink device={device} />
+
+          <C5RelayPanel />
 
           <TelemetryCard
             title="Last scan"
@@ -91,6 +95,7 @@ export default function Ble() {
 
         <aside className="space-y-6">
           <ProtocolCard protocol={P} />
+          <C5SketchCard device={device} />
           <p className="text-[11px] leading-relaxed text-muted-foreground">
             The scan runs on the C5's NimBLE host, not the S3 — that is why the results keep arriving while the
             Cardputer's screen is busy.

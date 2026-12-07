@@ -64,6 +64,9 @@ export default function Firmware() {
         deviceKey: device?.device_key,
         feedUrl,
         mesh: device?.mesh,
+        wifiSsid: device?.wifi_ssid,
+        wifiPass: device?.wifi_pass,
+        baseUrl: window.location.origin,
       })
     );
   }

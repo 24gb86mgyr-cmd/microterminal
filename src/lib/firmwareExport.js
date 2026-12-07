@@ -8,6 +8,7 @@ import { LAB_VERSION } from "@/lib/lab";
 import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
 import { buildPioFlasher, PIO_INI } from "@/lib/pioProject";
 import { buildBlePeer } from "@/lib/bleFirmware";
+import { buildC5Firmware, C5_SKETCH_NAME } from "@/lib/c5Firmware";
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 
@@ -52,7 +53,7 @@ export function buildManifest({ symbols, refreshSeconds, deviceKey, feedUrl, tag
         feed_url: feedUrl || null,
         device_key_tail: deviceKey ? String(deviceKey).slice(-6) : null,
       },
-      files: ["nightheron.ino", "ble_peer.ino", "flash.sh", "platformio.ini", "manifest.json"],
+      files: ["nightheron.ino", "ble_peer.ino", C5_SKETCH_NAME, "flash.sh", "platformio.ini", "manifest.json"],
       binary: binName || "nightheron.bin",
     },
     null,
@@ -86,6 +87,17 @@ export function buildExport(input) {
         name: "ble_peer.ino",
         code: buildBlePeer(),
         note: "The receiver for the direct link: flash it on a second Cardputer and it draws the tape streamed over BLE — no Wi-Fi and no C5 bridge between the two boards.",
+      },
+      {
+        name: C5_SKETCH_NAME,
+        code: buildC5Firmware({
+          deviceKey: settings.deviceKey,
+          ssid: settings.wifiSsid,
+          pass: settings.wifiPass,
+          baseUrl: settings.baseUrl,
+          refreshSeconds: settings.refreshSeconds,
+        }),
+        note: "The C5's own firmware: Wi-Fi, the UART relay the Cardputer talks to, telemetry and the NH-C5 BLE slave. Build it as a separate ESP32-C5 project — it carries this desk's Wi-Fi and key, so treat it as a credential.",
       },
       {
         name: "platformio.ini",
