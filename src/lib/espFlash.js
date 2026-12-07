@@ -24,6 +24,21 @@ const BLOCK = 0x1000;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const SYNC_PAYLOAD = (() => {
+  const payload = new Uint8Array(36);
+  payload.set([0x07, 0x07, 0x12, 0x20], 0);
+  payload.fill(0x55, 4);
+  return payload;
+})();
+
+// The board restarts its USB peripheral on reset, which kills the open port.
+// Callers reopen the port when they see this flag.
+function portLost() {
+  const err = new Error("The serial port dropped — the board restarted.");
+  err.portLost = true;
+  return err;
+}
+
 function concat(a, b) {
   const out = new Uint8Array(a.length + b.length);
   out.set(a, 0);
@@ -81,6 +96,7 @@ export class EspFlasher {
   }
 
   async start() {
+    if (!this.port.readable) throw new Error("The port is not open.");
     this.reader = this.port.readable.getReader();
     this.reading = true;
     this.pump().catch(() => {});
@@ -144,11 +160,18 @@ export class EspFlasher {
   }
 
   async write(bytes) {
+    if (!this.port.writable) throw portLost();
     const writer = this.port.writable.getWriter();
     try {
       await writer.write(bytes);
+    } catch {
+      throw portLost();
     } finally {
-      writer.releaseLock();
+      try {
+        writer.releaseLock();
+      } catch {
+        /* the stream errored under us */
+      }
     }
   }
 
@@ -173,19 +196,14 @@ export class EspFlasher {
     throw new Error("The bootloader stopped answering.");
   }
 
-  async sync() {
-    const payload = new Uint8Array(36);
-    payload.set([0x07, 0x07, 0x12, 0x20], 0);
-    payload.fill(0x55, 4);
-    for (let attempt = 0; attempt < 6; attempt++) {
-      try {
-        await this.command(OP_SYNC, payload, 0, 300);
-        return true;
-      } catch {
-        /* try again — the chip ignores the first frames it sees mid-boot */
-      }
+  async sync(timeout = 400) {
+    try {
+      await this.command(OP_SYNC, SYNC_PAYLOAD, 0, timeout);
+      return true;
+    } catch (err) {
+      if (err && err.portLost) throw err;
+      return false;
     }
-    return false;
   }
 
   async signals({ dtr, rts }) {
@@ -199,34 +217,80 @@ export class EspFlasher {
     }
   }
 
-  // Two reset sequences: the classic DTR/RTS dance, then the inverted one the
-  // S3's native USB-JTAG expects. Whichever the board honours, sync confirms it.
+  // A reset drops the S3's USB peripheral off the bus: close and reopen the same
+  // granted port until the device answers again.
+  async reopen() {
+    this.reading = false;
+    try {
+      await this.reader?.cancel();
+    } catch {
+      /* already gone */
+    }
+    try {
+      this.reader?.releaseLock();
+    } catch {
+      /* already released */
+    }
+    this.reader = null;
+    try {
+      await this.port.close();
+    } catch {
+      /* already closed */
+    }
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await sleep(250);
+      try {
+        await this.port.open({ baudRate: BAUD });
+        this.buf = new Uint8Array(0);
+        await this.start();
+        return true;
+      } catch {
+        /* the device is still re-enumerating */
+      }
+    }
+    return false;
+  }
+
+  async findBootloader(attempts = 6) {
+    for (let i = 0; i < attempts; i++) {
+      let answered = false;
+      try {
+        answered = await this.sync(400);
+      } catch {
+        this.log("the port dropped — reopening it");
+        await this.reopen();
+        continue;
+      }
+      if (answered) return true;
+    }
+    return false;
+  }
+
+  // Sync comes first, with no reset: a board already sitting in the ROM
+  // downloader (G0 held while the cable goes in) answers immediately, while on
+  // the S3's native USB the control lines reset the core and drop the port.
+  // Only a board that stays silent gets the classic DTR/RTS reset.
   async enterBootloader() {
-    this.log("resetting the board into the bootloader");
-    await this.signals({ dtr: false, rts: true });
-    await sleep(120);
-    await this.signals({ dtr: true, rts: false });
-    await sleep(60);
-    await this.signals({ dtr: false });
-    if (await this.sync()) {
+    this.log("looking for the bootloader");
+    if (await this.findBootloader()) {
       this.log("bootloader answered");
       return;
     }
 
-    await this.signals({ dtr: false, rts: false });
-    await sleep(100);
-    await this.signals({ dtr: true, rts: false });
-    await sleep(100);
+    this.log("no answer — resetting with the control lines");
     await this.signals({ dtr: false, rts: true });
-    await sleep(100);
-    await this.signals({ dtr: false, rts: false });
-    if (await this.sync()) {
-      this.log("bootloader answered over USB-JTAG");
+    await sleep(150);
+    await this.signals({ dtr: true, rts: false });
+    await sleep(150);
+    await this.signals({ dtr: false });
+    await this.reopen();
+    if (await this.findBootloader()) {
+      this.log("bootloader answered after reset");
       return;
     }
 
     throw new Error(
-      "No bootloader. Hold the G0 side button while plugging the Cardputer in, then press Flash again."
+      "The board is not in the bootloader. Unplug it, hold the G0 side button, plug it back in, then press Flash again."
     );
   }
 

@@ -4,6 +4,9 @@ import { BAUD, EspFlasher } from "@/lib/espFlash";
 
 const clock = () => new Date().toLocaleTimeString("en-US", { hour12: false });
 
+// Espressif's own USB-JTAG, plus the common USB-UART bridges on dev boards.
+const USB_SERIAL_VENDORS = [0x303a, 0x10c4, 0x1a86, 0x0403, 0x2e8a];
+
 // The flasher's whole state machine: registry, chosen image, port, progress.
 export default function useFlasher() {
   const supported = typeof navigator !== "undefined" && "serial" in navigator;
@@ -60,8 +63,11 @@ export default function useFlasher() {
     let port = portRef.current;
     if (!port) {
       try {
-        const known = await navigator.serial.getPorts();
-        port = (known && known[0]) || (await navigator.serial.requestPort());
+        const known = (await navigator.serial.getPorts()) || [];
+        port =
+          known.find((candidate) => USB_SERIAL_VENDORS.includes(candidate.getInfo?.().usbVendorId)) ||
+          known[0] ||
+          (await navigator.serial.requestPort());
       } catch (err) {
         if (err?.name === "SecurityError") {
           setBlocked(true);
@@ -72,7 +78,14 @@ export default function useFlasher() {
       }
       portRef.current = port;
     }
-    if (!port.readable) await port.open({ baudRate: BAUD });
+    for (let attempt = 0; !port.readable; attempt++) {
+      try {
+        await port.open({ baudRate: BAUD });
+      } catch (err) {
+        if (attempt >= 3) throw err;
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+    }
     return port;
   }
 
@@ -116,7 +129,11 @@ export default function useFlasher() {
     let flasher = null;
     try {
       const port = await openPort();
-      say("port open at 115200", "info");
+      const info = port.getInfo?.() || {};
+      const id = info.usbVendorId
+        ? ` · ${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)}`
+        : "";
+      say(`port open at 115200${id}`, "info");
 
       flasher = new EspFlasher(port, { log: (text) => say(text, "info") });
       await flasher.start();
