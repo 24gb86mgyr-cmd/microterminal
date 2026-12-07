@@ -96,9 +96,9 @@ export default function Firmware() {
             <div className="label-xs">How a binary gets here</div>
             <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-muted-foreground">
               <li>
-                <span className="num not-italic text-foreground">1.</span> Generate the package, save{" "}
-                <span className="num not-italic text-foreground">flash.sh</span> beside it and run it — it compiles the
-                sketch and writes{" "}
+                <span className="num not-italic text-foreground">1.</span> Generate the package and save{" "}
+                <span className="num not-italic text-foreground">flash.sh</span> — it is self-contained: it compiles
+                with PlatformIO, flashes the Cardputer over USB and leaves{" "}
                 <span className="num not-italic text-foreground">{(pkg && pkg.tag) || "<tag>"}.bin</span> with its
                 SHA-256.
               </li>

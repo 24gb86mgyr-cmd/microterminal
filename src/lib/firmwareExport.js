@@ -6,7 +6,7 @@
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { LAB_VERSION } from "@/lib/lab";
 import { buildSaFirmware, TAPE_SYMBOLS } from "@/lib/saFirmware";
-import { buildFlashScript } from "@/lib/flashScript";
+import { buildPioFlasher, PIO_INI } from "@/lib/pioProject";
 
 const SYMBOL = /^[A-Z0-9.^=-]{1,12}$/;
 
@@ -51,7 +51,7 @@ export function buildManifest({ symbols, refreshSeconds, deviceKey, feedUrl, tag
         feed_url: feedUrl || null,
         device_key_tail: deviceKey ? String(deviceKey).slice(-6) : null,
       },
-      files: ["nightheron.ino", "flash.sh", "manifest.json"],
+      files: ["nightheron.ino", "flash.sh", "platformio.ini", "manifest.json"],
       binary: binName || "nightheron.bin",
     },
     null,
@@ -78,8 +78,13 @@ export function buildExport(input) {
       },
       {
         name: "flash.sh",
-        code: buildFlashScript(sketch, { binOnly: true, tag }),
-        note: `Installs the toolchain, compiles the sketch and writes ${binName} with its SHA-256 — publish that file below.`,
+        code: buildPioFlasher({ sketch, tag }),
+        note: `macOS flasher. Self-contained: it writes platformio.ini and the sketch, installs PlatformIO if it is missing, compiles, flashes the Cardputer over USB and leaves ${binName} with its SHA-256 — publish that file below.`,
+      },
+      {
+        name: "platformio.ini",
+        code: PIO_INI,
+        note: "The same project flash.sh builds, for opening the folder in VS Code with the PlatformIO extension.",
       },
       {
         name: "manifest.json",
