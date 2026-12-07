@@ -11,6 +11,14 @@
       "default": "10.0.0.92",
       "description": "Address of the ESP32-C5 bridge on the local network \u2014 the always-on server that owns Wi-Fi, holds the feed URL and key, and relays for the board"
     },
+    "wifi_ssid": {
+      "type": "string",
+      "description": "Wi-Fi network the C5 bridge joins \u2014 the only network stack in the pair"
+    },
+    "wifi_pass": {
+      "type": "string",
+      "description": "Password for that network, used to provision the C5 bridge"
+    },
     "refresh_seconds": {
       "type": "number",
       "default": 15,

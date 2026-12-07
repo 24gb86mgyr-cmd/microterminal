@@ -36,6 +36,8 @@ export default function Device() {
   const [error, setError] = useState("");
   const [name, setName] = useState("");
   const [host, setHost] = useState("10.0.0.92");
+  const [ssid, setSsid] = useState("");
+  const [pass, setPass] = useState("");
   const [refresh, setRefresh] = useState("15");
   const [symbolInput, setSymbolInput] = useState("");
   const [payload, setPayload] = useState("");
@@ -65,6 +67,8 @@ export default function Device() {
         setDevice(record);
         setName(record.name || "Cardputer");
         setHost(record.host || "10.0.0.92");
+        setSsid(record.wifi_ssid || "");
+        setPass(record.wifi_pass || "");
         setRefresh(String(record.refresh_seconds || 15));
       } catch (err) {
         if (alive) setError("Could not load your device settings.");
@@ -93,6 +97,8 @@ export default function Device() {
       const updated = await base44.entities.Device.update(device.id, {
         name: name.trim() || "Cardputer",
         host: host.trim() || "10.0.0.92",
+        wifi_ssid: ssid.trim(),
+        wifi_pass: pass,
         refresh_seconds: seconds,
       });
       setDevice(updated);
@@ -321,6 +327,28 @@ export default function Device() {
                 onChange={(e) => setHost(e.target.value)}
                 aria-label="C5 bridge address"
                 placeholder="10.0.0.92"
+                className="num mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none"
+              />
+            </label>
+
+            <label className="mt-3 block">
+              <span className="text-[11px] text-muted-foreground">Bridge Wi-Fi network</span>
+              <input
+                value={ssid}
+                onChange={(e) => setSsid(e.target.value)}
+                aria-label="Bridge Wi-Fi network"
+                placeholder="Network name"
+                className="num mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground placeholder:text-muted-foreground/60 focus:border-primary/60 focus:outline-none"
+              />
+            </label>
+
+            <label className="mt-3 block">
+              <span className="text-[11px] text-muted-foreground">Bridge Wi-Fi password</span>
+              <input
+                value={pass}
+                onChange={(e) => setPass(e.target.value)}
+                type="password"
+                aria-label="Bridge Wi-Fi password"
                 className="num mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none"
               />
             </label>
