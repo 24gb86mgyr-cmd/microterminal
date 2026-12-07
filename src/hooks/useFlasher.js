@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ESPLoader, Transport } from "esptool-js";
 import { base44 } from "@/api/base44Client";
-import { BAUD, EspFlasher } from "@/lib/espFlash";
+import { APP_OFFSET, BAUD, USB_SERIAL_FILTERS, checkAppImage, md5Hex } from "@/lib/espFlash";
 
 const clock = () => new Date().toLocaleTimeString("en-US", { hour12: false });
 
-// Espressif's own USB-JTAG, plus the common USB-UART bridges on dev boards.
-const USB_SERIAL_VENDORS = [0x303a, 0x10c4, 0x1a86, 0x0403, 0x2e8a];
-
 // The flasher's whole state machine: registry, chosen image, port, progress.
+// One click does everything: the browser shows the Mac's own port prompt, the
+// chosen board is connected, checked, written, verified and restarted.
 export default function useFlasher() {
   const supported = typeof navigator !== "undefined" && "serial" in navigator;
 
@@ -20,7 +20,6 @@ export default function useFlasher() {
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState(false);
 
-  const portRef = useRef(null);
   const busyRef = useRef(false);
 
   const say = useCallback((text, tone = "muted") => {
@@ -58,40 +57,27 @@ export default function useFlasher() {
     setFile(null);
   }, []);
 
-  async function openPort() {
-    if (!supported) throw new Error("This browser cannot reach USB serial. Use Chrome or Edge on a desktop.");
-    let port = portRef.current;
-    if (!port) {
-      try {
-        const known = (await navigator.serial.getPorts()) || [];
-        port =
-          known.find((candidate) => USB_SERIAL_VENDORS.includes(candidate.getInfo?.().usbVendorId)) ||
-          known[0] ||
-          (await navigator.serial.requestPort());
-      } catch (err) {
-        if (err?.name === "SecurityError") {
-          setBlocked(true);
-          throw new Error("The preview frame blocks USB serial — open this page in its own tab to flash.");
-        }
-        if (err?.name === "NotFoundError") throw new Error("No port chosen.");
-        throw err;
-      }
-      portRef.current = port;
+  // Always ask. The browser shows the Mac's own list of serial ports, so the
+  // board that gets written is the one the person picked: a second ESP board
+  // plugged into the same Mac looks identical, and a remembered port could be it.
+  // This must be the first thing a click does: the prompt needs the click.
+  async function choosePort() {
+    if (!supported) {
+      throw new Error("This browser cannot reach USB serial. Safari and Firefox cannot: open this page in Chrome or Edge.");
     }
-    // Bounded: a port that never becomes readable must fail loudly, not hang the
-    // button in "a flash is already running" forever.
-    for (let attempt = 0; !port.readable; attempt++) {
-      if (attempt >= 4) {
-        portRef.current = null;
-        throw new Error("The port would not open — unplug the board, plug it back in, then press Flash again.");
+    setPhase("choose");
+    try {
+      return await navigator.serial.requestPort({ filters: USB_SERIAL_FILTERS });
+    } catch (err) {
+      if (err?.name === "SecurityError") {
+        setBlocked(true);
+        throw new Error("The preview frame blocks USB serial — open this page in its own tab to flash.");
       }
-      try {
-        await port.open({ baudRate: BAUD });
-      } catch (err) {
-        await new Promise((resolve) => setTimeout(resolve, 300));
+      if (err?.name === "NotFoundError") {
+        throw new Error("No port chosen — press Flash again and pick the board's port (usbmodem…).");
       }
+      throw err;
     }
-    return port;
   }
 
   async function imageBytes(explicit, chosen) {
@@ -126,6 +112,18 @@ export default function useFlasher() {
     }
   }
 
+  // Turn the library's wording into what to do next.
+  function friendly(err) {
+    const message = err?.message || "The flash failed.";
+    if (/did not answer|failed to connect|timed out|timeout|sync|no serial data|could not open|failed to open/i.test(message)) {
+      return "The board did not answer. Hold the G0 side button while you unplug and replug the USB cable, let go, then press Flash and pick the port again.";
+    }
+    if (/md5/i.test(message)) {
+      return "The board's flash did not match the image after writing. Press Flash again; if it repeats, try another USB cable or port.";
+    }
+    return message;
+  }
+
   // A caller may name the build to write (the one-click run publishes first and
   // flashes that release); otherwise the selected one is used.
   const flash = useCallback(async (target, device) => {
@@ -133,39 +131,74 @@ export default function useFlasher() {
     const chosen = target || release;
     busyRef.current = true;
     setError("");
-    setPhase("port");
     setProgress({ written: 0, total: 0 });
 
-    let flasher = null;
+    let transport = null;
     try {
-      const port = await openPort();
+      const port = await choosePort();
       const info = port.getInfo?.() || {};
-      const id = info.usbVendorId
-        ? ` · ${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)}`
-        : "";
-      say(`port open at 115200${id}`, "info");
+      say(
+        info.usbVendorId
+          ? `port chosen · ${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)}`
+          : "port chosen",
+        "info"
+      );
 
-      flasher = new EspFlasher(port, { log: (text) => say(text, "info") });
-      await flasher.start();
-
-      await flasher.enterBootloader();
-
+      // The image is read and checked before the board is touched.
+      setPhase("port");
       const bytes = await imageBytes(target, chosen);
-      say(`image ${(bytes.length / 1024).toFixed(0)} KB`, "info");
+      checkAppImage(bytes);
+      say(`image ${(bytes.length / 1024).toFixed(0)} KB · checked`, "info");
 
-      await flasher.flash(bytes, {
-        onPhase: setPhase,
-        onProgress: (written, total) => setProgress({ written, total }),
+      const relay = (data) => {
+        const text = String(data).replace(/\s+/g, " ").trim();
+        // Per-block progress lines would bury the log; the bar shows them.
+        if (!text || /^Writing at 0x/i.test(text) || /^[.\-_]+$/.test(text)) return;
+        say(text, "info");
+      };
+      transport = new Transport(port, false);
+      const loader = new ESPLoader({
+        transport,
+        baudrate: BAUD,
+        romBaudrate: BAUD,
+        terminal: { clean() {}, writeLine: relay, write: relay },
       });
+
+      const chip = await loader.main();
+      say(`connected · ${chip}`, "ok");
+
+      // A second ESP board on the same Mac looks identical in the port list, so
+      // confirm it is the S3 before a single byte is written.
+      if (!/ESP32-S3/i.test(chip)) {
+        throw new Error(
+          `That port is a ${String(chip).split(" ")[0]}, not the Cardputer's ESP32-S3. Nothing was written: press Flash and pick the other port.`
+        );
+      }
+
+      setPhase("write");
+      await loader.writeFlash({
+        fileArray: [{ data: bytes, address: APP_OFFSET }],
+        flashSize: "keep",
+        flashMode: "keep",
+        flashFreq: "keep",
+        eraseAll: false,
+        compress: true,
+        reportProgress: (_index, written, total) => setProgress({ written, total }),
+        // Reads the flash back as an MD5 and compares: success means it landed.
+        calculateMD5Hash: md5Hex,
+      });
+
+      setPhase("reboot");
+      await loader.after("hard_reset");
 
       // Record the build before announcing the finish, so a page reading the
       // device on "done" already sees the new version.
       await remember(chosen, device);
       setPhase("done");
-      say("flashed — the board is restarting", "ok");
+      say("flashed and verified — the board is restarting", "ok");
       return { ok: true };
     } catch (err) {
-      const message = err?.message || "The flash failed.";
+      const message = friendly(err);
       setPhase("error");
       setError(message);
       // A blocked frame fails the same way every attempt: the alert says it once,
@@ -174,11 +207,10 @@ export default function useFlasher() {
       return { ok: false, error: message };
     } finally {
       try {
-        await flasher?.close();
+        await transport?.disconnect();
       } catch {
-        /* the board rebooted before the port could be released */
+        /* the board restarted before the port could be released */
       }
-      portRef.current = null;
       busyRef.current = false;
     }
   }, [say, release, file]);
