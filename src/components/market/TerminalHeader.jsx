@@ -29,7 +29,6 @@ const NAV = [
   { to: "/fundamentals", label: "Fundamentals", short: "FUNDS" },
   { to: "/lab", label: "Lab", short: "LAB" },
   { to: "/firmware", label: "Firmware", short: "FWRM" },
-  { to: "/flash", label: "Flash", short: "FLSH" },
 ];
 
 function NavKeys({ className = "", compact = false }) {

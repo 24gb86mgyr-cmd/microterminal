@@ -215,10 +215,10 @@ export default function Device() {
               {online ? "POLLING" : "SILENT"}
             </span>
             <NavLink
-              to="/flash"
+              to="/firmware"
               className="keycap flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-muted-foreground"
             >
-              <Usb className="h-3 w-3" /> Flasher
+              <Usb className="h-3 w-3" /> Firmware
             </NavLink>
           </div>
         </div>

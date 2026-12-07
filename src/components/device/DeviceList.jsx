@@ -27,8 +27,8 @@ export default function DeviceList({ activeId }) {
     <div className="rounded-md border border-border bg-card">
       <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
         <h2 className="label-xs">Devices · installed build</h2>
-        <Link to="/flash" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
-          FLASH
+        <Link to="/firmware" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
+          FIRMWARE
         </Link>
       </div>
 

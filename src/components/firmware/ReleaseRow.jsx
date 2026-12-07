@@ -1,13 +1,17 @@
 import React from "react";
-import { Download } from "lucide-react";
+import { Check, Usb } from "lucide-react";
 import { fmtBytes, stamp } from "@/lib/firmwareReleases";
 
-export default function ReleaseRow({ release, onDownload, onChannel, onDelete, downloading, installedTag }) {
+export default function ReleaseRow({ release, selected, installedTag, onSelect, onChannel, onDelete }) {
   const stable = release.channel === "stable";
   const installed = Boolean(installedTag) && installedTag === release.tag;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 hover:bg-secondary/50">
+    <div
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 ${
+        selected ? "bg-primary/5" : "hover:bg-secondary/50"
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="num text-[11.5px] text-foreground">{release.tag}</span>
@@ -33,9 +37,7 @@ export default function ReleaseRow({ release, onDownload, onChannel, onDelete, d
           {release.binary_name} · {fmtBytes(release.binary_bytes)}
           {release.checksum ? ` · sha256 ${release.checksum.slice(0, 12)}` : ""}
         </div>
-        {release.notes && (
-          <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">{release.notes}</p>
-        )}
+        {release.notes && <p className="mt-1 text-[10.5px] leading-snug text-muted-foreground">{release.notes}</p>}
       </div>
 
       <span className="num text-[9px] text-muted-foreground">{stamp(release.built_at || release.created_date)}</span>
@@ -43,11 +45,13 @@ export default function ReleaseRow({ release, onDownload, onChannel, onDelete, d
       <div className="flex items-center gap-1.5">
         <button
           type="button"
-          onClick={() => onDownload(release)}
-          disabled={downloading}
-          className="keycap flex items-center gap-1 rounded-sm px-2 py-1 text-[9px] tracking-[0.1em] text-foreground disabled:opacity-50"
+          onClick={() => onSelect(release.id)}
+          className={`flex items-center gap-1 rounded-sm px-2 py-1 text-[9px] tracking-[0.1em] ${
+            selected ? "keycap-primary" : "keycap text-foreground"
+          }`}
         >
-          <Download className="h-3 w-3" /> .BIN
+          {selected ? <Check className="h-3 w-3" /> : <Usb className="h-3 w-3" />}
+          {selected ? "SELECTED" : "SELECT"}
         </button>
         <button
           type="button"

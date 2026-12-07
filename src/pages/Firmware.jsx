@@ -1,16 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
 import { Usb } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ExportForm from "@/components/firmware/ExportForm";
 import ExportFiles from "@/components/firmware/ExportFiles";
 import ReleaseList from "@/components/firmware/ReleaseList";
+import FlashPanel from "@/components/flash/FlashPanel";
+import useFlasher from "@/hooks/useFlasher";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 
-const STEPS = ["Generate package", "Compile & publish .bin", "Flash the board"];
+const STEPS = ["Generate package", "Publish the .bin", "Flash the board"];
 
+// One page for the whole firmware life of the board: build the package, publish
+// the compiled binary, then write it over USB. The release list is the picker —
+// there is no second list of builds anywhere.
 export default function Firmware() {
+  const flasher = useFlasher();
   const [device, setDevice] = useState(null);
   const [loading, setLoading] = useState(true);
   const [symbols, setSymbols] = useState([]);
@@ -41,6 +46,15 @@ export default function Firmware() {
       alive = false;
     };
   }, []);
+
+  // A finished flash records the build on the device: reread it so the header
+  // chip and the "on device" mark stay true.
+  useEffect(() => {
+    if (flasher.phase !== "done") return;
+    base44.entities.Device.list({ limit: 1 })
+      .then((page) => setDevice((page.items || [])[0] || null))
+      .catch(() => {});
+  }, [flasher.phase]);
 
   const feedUrl = device?.device_key
     ? `${window.location.origin}/functions/deviceFeed?key=${device.device_key}`
@@ -76,15 +90,14 @@ export default function Firmware() {
               Firmware
             </h1>
             <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
-              One unified build · <span className="num not-italic">{NIGHT_HERON.build}</span>
+              Build, publish and flash · <span className="num not-italic">{NIGHT_HERON.build}</span>
             </p>
           </div>
-          <NavLink
-            to="/flash"
-            className="keycap flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-muted-foreground"
-          >
-            <Usb className="h-3 w-3" /> Flasher
-          </NavLink>
+          <span className="num flex shrink-0 items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">
+            <Usb className="h-3 w-3" />
+            {device?.installed_version || "NO BUILD"}
+            {device?.installed_tag && <span className="text-[9px] text-primary/70">{device.installed_tag}</span>}
+          </span>
         </div>
         <div className="mt-3 border-t border-border" />
       </div>
@@ -112,7 +125,18 @@ export default function Firmware() {
         <ExportFiles pkg={pkg} />
       </div>
 
-      <ReleaseList defaultTag={pkg ? pkg.tag : ""} />
+      <ReleaseList
+        releases={flasher.releases}
+        installedTag={device?.installed_tag}
+        selectedId={flasher.releaseId}
+        onSelect={flasher.selectRelease}
+        onReload={flasher.reload}
+        defaultTag={pkg ? pkg.tag : ""}
+      />
+
+      <div className="mt-6">
+        <FlashPanel flasher={flasher} />
+      </div>
     </main>
   );
 }

@@ -148,9 +148,11 @@ export default function useFlasher() {
         onProgress: (written, total) => setProgress({ written, total }),
       });
 
+      // Record the build before announcing the finish, so a page reading the
+      // device on "done" already sees the new version.
+      await remember(release);
       setPhase("done");
       say("flashed — the board is restarting", "ok");
-      await remember(release);
     } catch (err) {
       const message = err?.message || "The flash failed.";
       setPhase("error");
