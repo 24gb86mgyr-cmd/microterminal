@@ -1,20 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Usb } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import ExportForm from "@/components/firmware/ExportForm";
-import ExportFiles from "@/components/firmware/ExportFiles";
-import ReleaseList from "@/components/firmware/ReleaseList";
-import FlashPanel from "@/components/flash/FlashPanel";
-import PipelineBar from "@/components/firmware/PipelineBar";
+import PackageCard from "@/components/firmware/PackageCard";
+import ReleasesCard from "@/components/firmware/ReleasesCard";
+import FlashCard from "@/components/firmware/FlashCard";
 import RepoSource from "@/components/firmware/RepoSource";
 import useFlasher from "@/hooks/useFlasher";
-import useFirmwarePipeline from "@/hooks/useFirmwarePipeline";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 
-// One page for the whole firmware life of the board: build the package, publish
-// the compiled binary, then write it over USB. The release list is the picker —
-// there is no second list of builds anywhere.
+// Three steps, top to bottom: make the package, publish the .bin, flash it.
 export default function Firmware() {
   const flasher = useFlasher();
   const [device, setDevice] = useState(null);
@@ -22,7 +17,6 @@ export default function Firmware() {
   const [symbols, setSymbols] = useState([]);
   const [refresh, setRefresh] = useState("15");
   const [pkg, setPkg] = useState(null);
-  const pipeline = useFirmwarePipeline({ generate, flasher });
 
   useEffect(() => {
     let alive = true;
@@ -49,8 +43,8 @@ export default function Firmware() {
     };
   }, []);
 
-  // A finished flash records the build on the device: reread it so the header
-  // chip and the "on device" mark stay true.
+  // A finished flash records the build on the device: reread it so the chip and
+  // the "on device" mark stay true.
   useEffect(() => {
     if (flasher.phase !== "done") return;
     base44.entities.Device.list({ limit: 1 })
@@ -74,17 +68,8 @@ export default function Firmware() {
     );
   }
 
-  if (loading) {
-    return (
-      <main className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:px-8">
-        <div className="h-6 w-44 animate-pulse rounded-sm bg-secondary" />
-        <div className="mt-6 h-64 animate-pulse rounded-md border border-border bg-card" />
-      </main>
-    );
-  }
-
   return (
-    <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-7 sm:px-8">
+    <main className="mx-auto w-full max-w-[920px] px-5 pb-20 pt-7 sm:px-8">
       <div className="mb-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -92,44 +77,39 @@ export default function Firmware() {
               Firmware
             </h1>
             <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
-              Build and flash · <span className="num not-italic">{NIGHT_HERON.build}</span>
+              Package · release · flash · <span className="num not-italic">{NIGHT_HERON.build}</span>
             </p>
           </div>
           <span className="num flex shrink-0 items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">
             <Usb className="h-3 w-3" />
-            {device?.installed_version || "NO BUILD"}
+            {loading ? "…" : device?.installed_version || "NO BUILD"}
             {device?.installed_tag && <span className="text-[9px] text-primary/70">{device.installed_tag}</span>}
           </span>
         </div>
         <div className="mt-3 border-t border-border" />
       </div>
 
-      <PipelineBar pipeline={pipeline} />
-
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-        <ExportForm
+      <div className="space-y-5">
+        <PackageCard
           refresh={refresh}
           symbols={symbols}
           deviceKey={device?.device_key}
           onRefresh={setRefresh}
           onGenerate={generate}
+          pkg={pkg}
         />
-        <ExportFiles pkg={pkg} />
-      </div>
 
-      <RepoSource />
+        <ReleasesCard
+          releases={flasher.releases}
+          releaseId={flasher.releaseId}
+          installedTag={device?.installed_tag}
+          onSelect={flasher.selectRelease}
+          onReload={flasher.reload}
+        />
 
-      <ReleaseList
-        releases={flasher.releases}
-        installedTag={device?.installed_tag}
-        selectedId={flasher.releaseId}
-        onSelect={flasher.selectRelease}
-        onReload={flasher.reload}
-        defaultTag={pkg ? pkg.tag : ""}
-      />
+        <FlashCard flasher={flasher} />
 
-      <div className="mt-6">
-        <FlashPanel flasher={flasher} />
+        <RepoSource />
       </div>
     </main>
   );

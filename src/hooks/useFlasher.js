@@ -78,11 +78,16 @@ export default function useFlasher() {
       }
       portRef.current = port;
     }
+    // Bounded: a port that never becomes readable must fail loudly, not hang the
+    // button in "a flash is already running" forever.
     for (let attempt = 0; !port.readable; attempt++) {
+      if (attempt >= 4) {
+        portRef.current = null;
+        throw new Error("The port would not open — unplug the board, plug it back in, then press Flash again.");
+      }
       try {
         await port.open({ baudRate: BAUD });
       } catch (err) {
-        if (attempt >= 3) throw err;
         await new Promise((resolve) => setTimeout(resolve, 300));
       }
     }
