@@ -502,7 +502,7 @@ void pollKeys() {
 
   // T toggles the tape and the mode menu. The tape is the boot screen: it shows
   // exactly what the web tape scrolls.
-  for (auto key : state.keyList) {
+  for (auto key : state.word) {
     if (key == 't' || key == 'T') {
       tapeView = !tapeView;
       menuOpen = !tapeView;
@@ -513,7 +513,7 @@ void pollKeys() {
 
   if (tapeView) {
     uint8_t pages = tapeCount ? (uint8_t)((tapeCount + 5) / 6) : 1;
-    for (auto key : state.keyList) {
+    for (auto key : state.word) {
       if (key == ';' || key == ',') { tapePage = (uint8_t)((tapePage + pages - 1) % pages); drawTape(); return; }
       if (key == '.' || key == '/') { tapePage = (uint8_t)((tapePage + 1) % pages); drawTape(); return; }
     }
@@ -522,12 +522,12 @@ void pollKeys() {
 
   if (state.del) { leaveMode(); return; }
 
-  for (auto key : state.keyList) {
+  for (auto key : state.word) {
     if (key == ';') { moveCursor(-1); return; }        // UP    previous row
     if (key == '.') { moveCursor(1); return; }         // DOWN  next row
     if (key == ',') { leaveMode(); return; }           // LEFT  back
     if (key == '/') { enterMode(); return; }           // RIGHT select
-    if (key == '~') { leaveMode(); return; }           // ESC   leave
+    if (key == '~' || key == 0x60) { leaveMode(); return; } // ESC (backtick on the Cardputer)
   }
   if (state.enter) enterMode();
 }
