@@ -6,6 +6,7 @@ import IndexStrip from "@/components/market/IndexStrip";
 import QuoteTable from "@/components/market/QuoteTable";
 import EarthWindow from "@/components/market/EarthWindow";
 import { fmtTime, isFresh } from "@/lib/format";
+import { marketState, sessionPhrase } from "@/lib/marketHours";
 
 const INDEX_SYMBOLS = ["^GSPC", "^IXIC", "^DJI", "^RUT", "^VIX", "^TNX"];
 const DEFAULT_SYMBOLS = ["NVDA", "AAPL", "MSFT", "TSLA", "AMZN", "AMD"];
@@ -94,6 +95,19 @@ export default function Home() {
     [watchlist, quotes]
   );
 
+  // First row of the real device payload, built from the live quote with the same
+  // terse keys deviceFeed sends: s symbol, p price, c change %, a change. Never canned.
+  const payloadPreview = useMemo(() => {
+    const sample = (device?.symbols || watchlist?.symbols || []).map((s) => quotes[s]).find(Boolean);
+    if (!sample) return '{"d":[]}';
+    return JSON.stringify({
+      d: [{ s: sample.symbol, p: sample.price, c: sample.change_pct, a: sample.change }],
+    });
+  }, [device, watchlist, quotes]);
+
+  // Prices come from the regular session only, so outside it they are the last close.
+  const session = marketState();
+
   const gainers = watchQuotes.filter((q) => q.change > 0).length;
   const losers = watchQuotes.filter((q) => q.change < 0).length;
 
@@ -171,7 +185,9 @@ export default function Home() {
                 day: "numeric",
                 year: "numeric",
               })}
-              {" · live every 15 seconds · last tick "}
+              {session.open
+                ? " · live every 15 seconds · last tick "
+                : ` · ${sessionPhrase(session)} — showing the last regular session · last tick `}
               <span className="num not-italic">{fmtTime(updatedAt)}</span>
             </p>
           </div>
@@ -261,7 +277,7 @@ export default function Home() {
                 </span>
               </div>
               <pre className="mt-1 overflow-x-auto rounded-sm border border-border bg-secondary p-2 num text-[10px] leading-relaxed text-muted-foreground">
-{`{"d":[{"s":"NVDA","p":208.65,"c":3.26}]}`}
+{payloadPreview}
               </pre>
             </div>
           </div>
