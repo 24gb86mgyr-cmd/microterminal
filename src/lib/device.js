@@ -14,7 +14,7 @@ export async function ensureDevice() {
 
   return base44.entities.Device.create({
     name: "Cardputer",
-    host: "172.20.2.1",
+    host: "10.0.0.92",
     refresh_seconds: 15,
     symbols: watchlist?.symbols?.length ? watchlist.symbols : DEFAULT_SYMBOLS,
     device_key: makeDeviceKey(),

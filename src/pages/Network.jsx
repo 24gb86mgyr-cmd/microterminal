@@ -89,9 +89,8 @@ export default function Network() {
           </section>
 
           <p className="text-[11px] leading-relaxed text-muted-foreground">
-            The test asks the same endpoint the Cardputer polls, so a green state means the path from a browser to the
-            app works. A device that is silent here but reachable on its own access point is usually off the network —
-            check its last ping above.
+            The test asks the same endpoint the C5 bridge polls, so a green state means the path from a browser to the
+            app works. A bridge that is silent here is usually off the network — check its last ping above.
           </p>
         </div>
 

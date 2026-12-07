@@ -35,7 +35,7 @@ export default function Device() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
-  const [host, setHost] = useState("172.20.2.1");
+  const [host, setHost] = useState("10.0.0.92");
   const [refresh, setRefresh] = useState("15");
   const [symbolInput, setSymbolInput] = useState("");
   const [payload, setPayload] = useState("");
@@ -55,7 +55,7 @@ export default function Device() {
         if (!record) {
           record = await base44.entities.Device.create({
             name: "Cardputer",
-            host: "172.20.2.1",
+            host: "10.0.0.92",
             refresh_seconds: 15,
             symbols: watchlist?.symbols?.length ? watchlist.symbols : DEFAULT_SYMBOLS.slice(0, 12),
             device_key: makeDeviceKey(),
@@ -64,7 +64,7 @@ export default function Device() {
         if (!alive) return;
         setDevice(record);
         setName(record.name || "Cardputer");
-        setHost(record.host || "172.20.2.1");
+        setHost(record.host || "10.0.0.92");
         setRefresh(String(record.refresh_seconds || 15));
       } catch (err) {
         if (alive) setError("Could not load your device settings.");
@@ -92,7 +92,7 @@ export default function Device() {
       const seconds = Math.min(300, Math.max(5, Number(refresh) || 15));
       const updated = await base44.entities.Device.update(device.id, {
         name: name.trim() || "Cardputer",
-        host: host.trim() || "172.20.2.1",
+        host: host.trim() || "10.0.0.92",
         refresh_seconds: seconds,
       });
       setDevice(updated);
@@ -282,7 +282,7 @@ export default function Device() {
                 <div className="space-y-2">
                   <CodeBlock code={firmware} label="Copy firmware" filename="nightheron.ino" />
                   <p className="text-[10.5px] text-muted-foreground">
-                    Pulls Yahoo over HTTPS — no key, no server.
+                    No Wi-Fi in this sketch — the C5 holds the feed URL and the key.
                   </p>
                 </div>
               </Fold>
@@ -315,12 +315,12 @@ export default function Device() {
             </label>
 
             <label className="mt-3 block">
-              <span className="text-[11px] text-muted-foreground">Device web UI address</span>
+              <span className="text-[11px] text-muted-foreground">C5 bridge address</span>
               <input
                 value={host}
                 onChange={(e) => setHost(e.target.value)}
-                aria-label="Device web UI address"
-                placeholder="172.20.2.1"
+                aria-label="C5 bridge address"
+                placeholder="10.0.0.92"
                 className="num mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none"
               />
             </label>

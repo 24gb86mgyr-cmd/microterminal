@@ -8,13 +8,13 @@
     },
     "host": {
       "type": "string",
-      "default": "172.20.2.1",
-      "description": "Local web UI address the device serves on its own access point"
+      "default": "10.0.0.92",
+      "description": "Address of the ESP32-C5 bridge on the local network \u2014 the always-on server that owns Wi-Fi, holds the feed URL and key, and relays for the board"
     },
     "refresh_seconds": {
       "type": "number",
       "default": 15,
-      "description": "How often the device should poll the feed"
+      "description": "How often the bridge should poll the feed"
     },
     "symbols": {
       "type": "array",
@@ -25,12 +25,12 @@
     },
     "device_key": {
       "type": "string",
-      "description": "Long random key the device sends with each poll"
+      "description": "Long random key the bridge sends with each poll"
     },
     "last_seen": {
       "type": "string",
       "format": "date-time",
-      "description": "Last successful poll from the hardware"
+      "description": "Last successful poll from the bridge"
     },
     "installed_version": {
       "type": "string",
@@ -42,7 +42,7 @@
     },
     "telemetry": {
       "type": "object",
-      "description": "Latest instrument reading posted by the firmware, keyed by instrument: network, power, nfc, chronos, wexp"
+      "description": "Latest instrument reading posted by the bridge, keyed by instrument: network, power, nfc, chronos, wexp, c5"
     },
     "mesh": {
       "type": "object",

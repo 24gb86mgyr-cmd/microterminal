@@ -247,8 +247,8 @@ export default function Home() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">Host</span>
-                <span className="num text-[11px] text-foreground">{device?.host || "172.20.2.1"}</span>
+                <span className="text-[11px] text-muted-foreground">C5 bridge</span>
+                <span className="num text-[11px] text-foreground">{device?.host || "10.0.0.92"}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">Push interval</span>

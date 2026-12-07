@@ -9,7 +9,10 @@
 import { SA_MODES, SA_VERSION } from "@/lib/saConsole";
 import { normalizeMeshSettings } from "@/lib/mesh";
 
-const DEFAULT_HOST = "micro-ticker-flow.base44.app";
+// The C5 at this address is the server: it owns the network, holds the feed URL
+// and the key, and stays associated in every mode. The board only carries the
+// address so the sketch can say who it talks to — it never joins Wi-Fi.
+const DEFAULT_HOST = "10.0.0.92";
 
 // The tape symbols the desk offers as a starting point. The feed decides what
 // the board actually shows — this list never ships inside the sketch.
@@ -45,12 +48,14 @@ export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSe
 //   C5 -> S3 :  #BODY <bytes>\\n<json>\\n#END
 // Paths: /functions/deviceShell (poll + reply) and /functions/deviceTelemetry
 // (a 15 s heartbeat, so the desk can prove the bridge is still up).
-// The C5 is the only part with a network stack. Nothing here opens Wi-Fi.
+// The C5 is the server: the only part with a network stack, already provisioned
+// with the feed URL and the key. Nothing here opens Wi-Fi, and nothing is typed
+// on the board — flash it once and the bridge does the rest.
 
 #include <M5Cardputer.h>
 
 const char *DEVICE_KEY = "${key}";
-const char *SHELL_HOST = "${host}";
+const char *BRIDGE_HOST = "${host}";   // the C5 server - it holds the feed URL and key
 const char *SA_VERSION = "${SA_VERSION}";
 
 const uint8_t MODE_COUNT = ${SA_MODES.length};

@@ -39,7 +39,7 @@ export default function Layout() {
               {online ? "Feed syncing" : "No device ping"}
             </span>
           </span>
-          <span className="num hidden shrink-0 sm:block">{device?.host || "172.20.2.1"}</span>
+          <span className="num hidden shrink-0 sm:block">{device?.host || "10.0.0.92"}</span>
         </div>
       </footer>
     </div>
