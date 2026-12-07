@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import IndexStrip from "@/components/market/IndexStrip";
 import QuoteTable from "@/components/market/QuoteTable";
 import EarthWindow from "@/components/market/EarthWindow";
+import LiveCharts from "@/components/market/LiveCharts";
 import { fmtTime, isFresh } from "@/lib/format";
 import { marketState, sessionPhrase } from "@/lib/marketHours";
 
@@ -208,6 +209,8 @@ export default function Home() {
       )}
 
       <IndexStrip indices={indexQuotes} />
+
+      <LiveCharts symbols={watchlist?.symbols || []} seed={quotes} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.7fr_1fr]">
         <section>
