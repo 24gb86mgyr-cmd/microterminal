@@ -16,6 +16,12 @@ export function buildNfcBlock() {
 //
 // Grove is shared with the C5 bridge: the reader is claimed on the first NFC
 // verb, not at boot. Unplug the C5 lead (or move the NFC unit) before using it.
+//
+// Optional: the NFC bench needs M5UnitUnified + M5UnitUnifiedNFC (Library
+// Manager). Without them the sketch still builds, and every NFC verb answers
+// "unavailable" instead of stopping the compile at this include.
+#if __has_include(<M5UnitUnified.h>) && __has_include(<M5UnitUnifiedNFC.h>)
+#define NH_NFC_LIB 1
 #include <M5UnitUnified.h>
 #include <M5UnitUnifiedNFC.h>
 #include <M5Utility.h>
@@ -553,5 +559,22 @@ String nfcVerb(const String &line) {
 
   return String("ERR unknown NFC verb - INFO | ARM | SCAN [A|B|F|V|ALL] | SELECT | READ | DUMP | WRITE | APDU | NDEF | EMU [A|F] | P2P | CANCEL");
 }
+
+#else
+#define NH_NFC_LIB 0
+// No NFC library in this toolchain: the console keeps every other verb, and NFC
+// says so plainly rather than pretending a card was read.
+bool nfcReady = false;
+String nfcVerb(const String &line) {
+  String up = line;
+  up.trim();
+  up.toUpperCase();
+  if (up == "NFC INFO" || up == "NFC STATUS") {
+    return "nfc unavailable - M5UnitUnified is not installed in this toolchain (Library Manager: M5UnitUnified, M5UnitUnifiedNFC)";
+  }
+  return "ERR nfc unavailable - install M5UnitUnified to use the ST25R3916 bench";
+}
+void nfcTick() {}
+#endif
 `;
 }

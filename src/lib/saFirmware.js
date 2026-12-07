@@ -541,6 +541,19 @@ void pollKeys() {
   if (state.enter) enterMode();
 }
 
+// The console and the optional blocks call each other: runVerb talks to NFC and
+// BLE, and those blocks call back into the tape. Declaring the shared names here
+// keeps the single-file order legal however the blocks are appended.
+String nfcVerb(const String &line);
+void nfcTick();
+void bleBegin();
+void bleEnd();
+void bleTick();
+extern const char *BLE_NAME;
+extern bool bleUp;
+extern uint8_t blePeers;
+extern uint32_t bleFramesOut;
+
 String runVerb(const String &raw) {
   String cmd = raw;
   cmd.trim();
@@ -610,11 +623,7 @@ String runVerb(const String &raw) {
     return String("ble ") + (bleUp ? "advertising as NH-TAPE" : "unavailable");
   }
   if (upper == "BLE OFF") {
-    if (bleUp) NimBLEDevice::deinit(true);
-    bleUp = false;
-    blePeers = 0;
-    bleFrame = nullptr;
-    bleServer = nullptr;
+    bleEnd();
     return "ble off - no advertising";
   }
   if (upper == "LORA STATUS") return "lora ok - 915.0 MHz SF9 - receive idle";

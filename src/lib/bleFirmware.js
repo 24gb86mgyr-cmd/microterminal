@@ -18,6 +18,13 @@ export function buildBleBlock() {
 //
 // A peer that writes {"s":"SPY","p":599.12,"c":0.42} puts that row on the screen
 // here, so a phone or a second board can drive the tape with no network at all.
+//
+// Optional: if NimBLE is not in the toolchain the sketch still builds, and BLE
+// answers "unavailable" instead of failing the whole firmware.
+
+#if __has_include(<NimBLEDevice.h>)
+#define NH_BLE_LIB 1
+#include <NimBLEDevice.h>
 
 const char *BLE_NAME = "${BLE_NAME}";
 const char *BLE_SERVICE = "${BLE_SERVICE}";
@@ -27,10 +34,12 @@ const char *BLE_INFO = "${BLE_INFO}";
 
 NimBLEServer *bleServer = nullptr;
 NimBLECharacteristic *bleFrame = nullptr;
+NimBLECharacteristic *bleCmd = nullptr;
 bool bleUp = false;
 uint8_t blePeers = 0;
 uint32_t bleFramesOut = 0;
 uint32_t bleLastPush = 0;
+String bleLastCmd;
 
 // Quotes and line breaks would break the frame, so they become spaces.
 String bleText(const String &in, uint16_t max) {
@@ -88,52 +97,49 @@ void bleApplyRow(const String &obj) {
   feedOk = true;
 }
 
-class BleCmdCallbacks : public NimBLECharacteristicCallbacks {
-  void onWrite(NimBLECharacteristic *c) override {
-    String text = String(c->getValue().c_str());
-    text.trim();
-    if (!text.length()) return;
-    if (text.indexOf("\\"h\\":") >= 0) {
-      String h = jsonField(text, "h");
-      if (h.length()) {
-        headline = h;
-        headlineSrc = jsonField(text, "src");
-        scrollX = 0;
-      }
-    } else if (text.indexOf("\\"s\\":") >= 0) {
-      bleApplyRow(text);
-    } else {
-      String out = runVerb(text);
-      if (out.length()) blePush(out);
-      txWrite(String("[ble] ") + text + " -> " + out + "\\r\\n");
+// The CMD characteristic is polled, not overridden. The write-callback signature
+// changed between NimBLE-Arduino 1.x and 2.x, and a mismatched override compiles
+// into a method that never fires - which looks alive and silently does nothing.
+void bleHandleWrite(const String &text) {
+  if (!text.length()) return;
+  if (text.indexOf("\\"h\\":") >= 0) {
+    String h = jsonField(text, "h");
+    if (h.length()) {
+      headline = h;
+      headlineSrc = jsonField(text, "src");
+      scrollX = 0;
     }
-    if (tapeView) drawTape();
-    blePushTape();
+  } else if (text.indexOf("\\"s\\":") >= 0) {
+    bleApplyRow(text);
+  } else {
+    String out = runVerb(text);
+    if (out.length()) blePush(out);
+    txWrite(String("[ble] ") + text + " -> " + out + "\\r\\n");
   }
-};
+  if (tapeView) drawTape();
+  blePushTape();
+}
 
-class BleServerCallbacks : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer *s) override {
-    blePeers++;
-    blePushTape();
-  }
-  void onDisconnect(NimBLEServer *s) override {
-    blePeers = blePeers ? blePeers - 1 : 0;
-  }
-};
+// Peers are read from the server rather than counted by a connect callback, for
+// the same reason: getConnectedCount() is the same call in every NimBLE version.
+void bleRefreshPeers() {
+  if (!bleUp || !bleServer) { blePeers = 0; return; }
+  uint8_t now = (uint8_t)bleServer->getConnectedCount();
+  if (now > blePeers) blePushTape();
+  blePeers = now;
+}
 
 void bleBegin() {
   if (bleUp) return;
   NimBLEDevice::init(BLE_NAME);
   NimBLEDevice::setMTU(185);
   bleServer = NimBLEDevice::createServer();
-  bleServer->setCallbacks(new BleServerCallbacks());
   NimBLEService *svc = bleServer->createService(BLE_SERVICE);
   bleFrame = svc->createCharacteristic(BLE_FRAME, NIMBLE_PROPERTY::NOTIFY);
-  NimBLECharacteristic *cmd = svc->createCharacteristic(BLE_CMD, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
-  cmd->setCallbacks(new BleCmdCallbacks());
+  bleCmd = svc->createCharacteristic(BLE_CMD, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   NimBLECharacteristic *info = svc->createCharacteristic(BLE_INFO, NIMBLE_PROPERTY::READ);
-  info->setValue(String(SA_VERSION) + "|" + String((unsigned)tapeCount));
+  String infoValue = String(SA_VERSION) + "|" + String((unsigned)tapeCount);
+  info->setValue((uint8_t *)infoValue.c_str(), infoValue.length());
   svc->start();
   NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(BLE_SERVICE);
@@ -143,11 +149,42 @@ void bleBegin() {
   Serial.println("[ble] NH-TAPE advertising - FRAME notify, CMD write");
 }
 
+void bleEnd() {
+  if (bleUp) NimBLEDevice::deinit(true);
+  bleUp = false;
+  blePeers = 0;
+  bleFrame = nullptr;
+  bleCmd = nullptr;
+  bleServer = nullptr;
+}
+
 void bleTick() {
-  if (!bleUp || !blePeers) return;
+  if (!bleUp) return;
+  bleRefreshPeers();
+  if (bleCmd) {
+    String incoming = String(bleCmd->getValue().c_str());
+    if (incoming.length() && incoming != bleLastCmd) {
+      bleLastCmd = incoming;
+      bleHandleWrite(incoming);
+    }
+  }
+  if (!blePeers) return;
   if (millis() - bleLastPush < FEED_MS) return;
   blePushTape();
 }
+
+#else
+#define NH_BLE_LIB 0
+// No NimBLE in this toolchain: BLE reports unavailable, everything else is
+// untouched.
+const char *BLE_NAME = "${BLE_NAME}";
+bool bleUp = false;
+uint8_t blePeers = 0;
+uint32_t bleFramesOut = 0;
+void bleBegin() {}
+void bleEnd() {}
+void bleTick() {}
+#endif
 
 `;
 }

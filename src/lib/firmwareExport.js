@@ -76,7 +76,7 @@ export function buildExport(input) {
       {
         name: "nightheron.ino",
         code: sketch,
-        note: "The one unified sketch — console, C5 bridge and tape — with this desk's key and refresh interval baked in.",
+        note: "The one unified sketch — console, C5 bridge and tape — with this desk's key and refresh interval baked in. The NFC and BLE sections switch themselves off when their libraries are missing, so it compiles as-is; install M5UnitUnified + M5UnitUnifiedNFC to turn the NFC bench on.",
       },
       {
         name: "flash.sh",
