@@ -6,6 +6,10 @@
       "type": "string",
       "description": "Release tag, e.g. nh-20261205-184900"
     },
+    "version": {
+      "type": "string",
+      "description": "Firmware version this build ships, e.g. R02.2"
+    },
     "channel": {
       "type": "string",
       "enum": [

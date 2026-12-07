@@ -2,14 +2,25 @@ import React from "react";
 import { Download } from "lucide-react";
 import { fmtBytes, stamp } from "@/lib/firmwareReleases";
 
-export default function ReleaseRow({ release, onDownload, onChannel, onDelete, downloading }) {
+export default function ReleaseRow({ release, onDownload, onChannel, onDelete, downloading, installedTag }) {
   const stable = release.channel === "stable";
+  const installed = Boolean(installedTag) && installedTag === release.tag;
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 hover:bg-secondary/50">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="num text-[11.5px] text-foreground">{release.tag}</span>
+          {release.version && (
+            <span className="num rounded-sm border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-primary">
+              {release.version}
+            </span>
+          )}
+          {installed && (
+            <span className="num rounded-sm border border-up/40 px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-up">
+              on device
+            </span>
+          )}
           <span
             className={`rounded-sm border px-1.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.1em] ${
               stable ? "border-up/40 text-up" : "border-border text-muted-foreground"

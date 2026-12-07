@@ -46,7 +46,9 @@ export default function FlashReleasePicker({ releases, releaseId, onSelect, file
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="num truncate text-[12px] text-foreground">{item.tag}</span>
+                  <span className="num truncate text-[12px] text-foreground">
+                    {item.version ? `${item.version} · ${item.tag}` : item.tag}
+                  </span>
                   <span
                     className={`num shrink-0 text-[9px] uppercase tracking-[0.1em] ${
                       item.channel === "stable" ? "text-up" : "text-muted-foreground"

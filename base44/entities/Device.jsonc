@@ -32,6 +32,14 @@
       "format": "date-time",
       "description": "Last successful poll from the hardware"
     },
+    "installed_version": {
+      "type": "string",
+      "description": "Firmware version currently on the board, e.g. R02.2 \u2014 recorded when a release is flashed from the Flasher page"
+    },
+    "installed_tag": {
+      "type": "string",
+      "description": "Exact release tag flashed last, e.g. nh-20261205-184900"
+    },
     "telemetry": {
       "type": "object",
       "description": "Latest instrument reading posted by the firmware, keyed by instrument: network, power, nfc, chronos, wexp"

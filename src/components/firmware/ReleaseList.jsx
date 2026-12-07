@@ -10,11 +10,16 @@ export default function ReleaseList({ defaultTag }) {
   const [releases, setReleases] = useState(null);
   const [error, setError] = useState("");
   const [pulling, setPulling] = useState(false);
+  const [installedTag, setInstalledTag] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const page = await base44.entities.FirmwareRelease.list({ sort: "-created_date", limit: 50 });
+      const [page, devices] = await Promise.all([
+        base44.entities.FirmwareRelease.list({ sort: "-created_date", limit: 50 }),
+        base44.entities.Device.list({ limit: 1 }),
+      ]);
       setReleases(page.items || []);
+      setInstalledTag((devices.items || [])[0]?.installed_tag || "");
       setError("");
     } catch (err) {
       setReleases([]);
@@ -75,7 +80,19 @@ export default function ReleaseList({ defaultTag }) {
             <div className="rounded-md border border-up/30 bg-card px-3.5 py-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="label-xs text-up">Latest stable</div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="label-xs text-up">Latest stable</div>
+                    {latestStable.version && (
+                      <span className="num rounded-sm border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-primary">
+                        {latestStable.version}
+                      </span>
+                    )}
+                    {installedTag && installedTag === latestStable.tag && (
+                      <span className="num rounded-sm border border-up/40 px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-up">
+                        on device
+                      </span>
+                    )}
+                  </div>
                   <div className="num mt-1 text-[15px] text-foreground">{latestStable.tag}</div>
                   <div className="num mt-0.5 text-[9.5px] text-muted-foreground">
                     {latestStable.binary_name} · {fmtBytes(latestStable.binary_bytes)} ·{" "}
@@ -130,6 +147,7 @@ export default function ReleaseList({ defaultTag }) {
                   <ReleaseRow
                     key={release.id}
                     release={release}
+                    installedTag={installedTag}
                     downloading={pulling}
                     onDownload={pull}
                     onChannel={setChannel}

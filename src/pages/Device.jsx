@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
 import FastPath from "@/components/device/FastPath";
@@ -279,6 +280,21 @@ export default function Device() {
         </section>
 
         <aside className="min-w-0 space-y-6">
+          <div className="rounded-md border border-border bg-card p-4">
+            <div className="flex items-center justify-between">
+              <h2 className="label-xs">Installed firmware</h2>
+              <NavLink to="/flash" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
+                FLASH
+              </NavLink>
+            </div>
+            <div className="num mt-2 text-[17px] leading-none text-foreground">
+              {device?.installed_version || "unknown"}
+            </div>
+            <p className="num mt-1.5 text-[9.5px] leading-relaxed text-muted-foreground">
+              {device?.installed_tag || "no build recorded yet — flashing a release sets it"}
+            </p>
+          </div>
+
           <form onSubmit={saveSettings} className="rounded-md border border-border bg-card p-4">
             <h2 className="label-xs">Bridge settings</h2>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Loader2, Upload } from "lucide-react";
 import { NIGHT_HERON } from "@/lib/nightHeron";
+import { SA_VERSION } from "@/lib/saConsole";
 import { cleanTag, fmtBytes, MAX_BYTES, sha256Hex } from "@/lib/firmwareReleases";
 
 const field =
@@ -11,6 +12,7 @@ export default function ReleaseUpload({ defaultTag, onPublished }) {
   const inputRef = useRef(null);
   const touched = useRef(false);
   const [file, setFile] = useState(null);
+  const [version, setVersion] = useState(SA_VERSION);
   const [tag, setTag] = useState(defaultTag || "");
   const [channel, setChannel] = useState("canary");
   const [notes, setNotes] = useState("");
@@ -54,6 +56,7 @@ export default function ReleaseUpload({ defaultTag, onPublished }) {
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       await base44.entities.FirmwareRelease.create({
         tag: tagValue,
+        version: version.trim() || SA_VERSION,
         channel,
         firmware: NIGHT_HERON.build,
         binary_name: file.name,
@@ -103,6 +106,17 @@ export default function ReleaseUpload({ defaultTag, onPublished }) {
             {file ? `${file.name} · ${fmtBytes(file.size)}` : "the file flash.sh writes, or the IDE's exported binary"}
           </p>
         </div>
+
+        <label className="block">
+          <span className="text-[11px] text-muted-foreground">Firmware version</span>
+          <input
+            value={version}
+            onChange={(event) => setVersion(event.target.value)}
+            placeholder="R02.2"
+            aria-label="Firmware version"
+            className={`${field} num`}
+          />
+        </label>
 
         <label className="block">
           <span className="text-[11px] text-muted-foreground">Release tag</span>

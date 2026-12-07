@@ -88,6 +88,24 @@ export default function useFlasher() {
     return new Uint8Array(await response.arrayBuffer());
   }
 
+  // The board that was just flashed is the one this record describes: keep the
+  // installed build current so the tracker can mark it without a manual step.
+  async function remember(target) {
+    if (!target) return;
+    try {
+      const page = await base44.entities.Device.list({ limit: 1 });
+      const device = (page.items || [])[0];
+      if (!device) return;
+      await base44.entities.Device.update(device.id, {
+        installed_version: target.version || "",
+        installed_tag: target.tag || "",
+      });
+      say(`device now records ${target.version || target.tag}`, "info");
+    } catch {
+      say("could not record the installed build on the device", "muted");
+    }
+  }
+
   const flash = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -115,6 +133,7 @@ export default function useFlasher() {
 
       setPhase("done");
       say("flashed — the board is restarting", "ok");
+      await remember(release);
     } catch (err) {
       const message = err?.message || "The flash failed.";
       setPhase("error");
@@ -129,7 +148,7 @@ export default function useFlasher() {
       portRef.current = null;
       busyRef.current = false;
     }
-  }, [say]);
+  }, [say, release, file]);
 
   const reset = useCallback(() => {
     setPhase("idle");
