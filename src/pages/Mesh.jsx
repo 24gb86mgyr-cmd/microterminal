@@ -7,6 +7,9 @@ import MeshThread from "@/components/mesh/MeshThread";
 import MeshComposer from "@/components/mesh/MeshComposer";
 import MeshContract from "@/components/mesh/MeshContract";
 import MeshSettings from "@/components/mesh/MeshSettings";
+import MeshHttpPanel from "@/components/mesh/MeshHttpPanel";
+import C5MeshCard from "@/components/mesh/C5MeshCard";
+import useDevice from "@/hooks/useDevice";
 
 const timeOf = (value) => new Date(value).toLocaleTimeString("en-US", { hour12: false });
 
@@ -18,6 +21,7 @@ const TRANSPORT = {
 
 export default function Mesh() {
   const mesh = useMeshChat();
+  const { device } = useDevice();
   const info = mesh.info;
   const transport = TRANSPORT[mesh.transport];
   const TransportIcon = transport.icon;
@@ -122,6 +126,8 @@ export default function Mesh() {
         </div>
       </div>
 
+      <MeshHttpPanel />
+
       <MeshSettings
         settings={mesh.settings}
         onSave={mesh.saveSettings}
@@ -158,6 +164,10 @@ export default function Mesh() {
             </p>
           </div>
         </section>
+
+        <div className="lg:col-span-2">
+          <C5MeshCard device={device} />
+        </div>
       </div>
     </main>
   );

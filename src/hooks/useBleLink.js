@@ -112,7 +112,12 @@ export default function useBleLink({ deviceKey, symbols, refreshSeconds = 15 }) 
     const body = res.data || {};
     const list = Array.isArray(body.d) ? body.d : [];
     if (!list.length) throw new Error("The feed returned nothing to push.");
-    for (const row of list) await send(encodeRow(row));
+    // One frame at a time with a short gap: a peer that has not finished reading
+    // the last notification drops the next one, which shows up as a missing row.
+    for (const row of list) {
+      await send(encodeRow(row));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    }
     const news = Array.isArray(body.n) ? body.n[0] : null;
     if (news) await send(encodeHeadline(news));
     say(`pushed ${list.length} rows over BLE`, "up");

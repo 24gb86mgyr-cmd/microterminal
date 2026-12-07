@@ -1,6 +1,6 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.54";
 
-const KINDS = ["network", "power", "nfc", "chronos", "wexp", "health", "c5", "ble", "lora", "gnss"];
+const KINDS = ["network", "power", "nfc", "chronos", "wexp", "health", "c5", "ble", "lora", "gnss", "mesh"];
 const MAX_KEYS = 24;
 const MAX_STRING = 240;
 const MAX_LIST = 12;
