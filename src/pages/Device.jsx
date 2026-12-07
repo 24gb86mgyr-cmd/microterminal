@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import CodeBlock from "@/components/device/CodeBlock";
+import DeviceList from "@/components/device/DeviceList";
 import FastPath from "@/components/device/FastPath";
 import NightHeronPanel from "@/components/device/NightHeronPanel";
 import NightHeronBuild from "@/components/device/NightHeronBuild";
@@ -170,13 +170,22 @@ export default function Device() {
             crossed.
           </p>
         </div>
-        <span
-          className={`flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[10px] tracking-[0.12em] ${
-            online ? "border-up/40 text-up" : "border-border text-muted-foreground"
-          }`}
-        >
-          <Cpu className="h-3 w-3" /> {online ? "POLLING" : "NO PINGS YET"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="num flex items-center gap-1.5 rounded-sm border border-primary/40 bg-primary/10 px-2 py-1 text-[10px] text-primary">
+            <Cpu className="h-3 w-3" />
+            {device?.installed_version || "NO BUILD"}
+            {device?.installed_tag && (
+              <span className="text-[9px] text-primary/70">{device.installed_tag}</span>
+            )}
+          </span>
+          <span
+            className={`flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[10px] tracking-[0.12em] ${
+              online ? "border-up/40 text-up" : "border-border text-muted-foreground"
+            }`}
+          >
+            <Cpu className="h-3 w-3" /> {online ? "POLLING" : "NO PINGS YET"}
+          </span>
+        </div>
       </div>
 
       {error && (
@@ -280,20 +289,7 @@ export default function Device() {
         </section>
 
         <aside className="min-w-0 space-y-6">
-          <div className="rounded-md border border-border bg-card p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="label-xs">Installed firmware</h2>
-              <NavLink to="/flash" className="text-[10px] tracking-[0.1em] text-muted-foreground hover:text-primary">
-                FLASH
-              </NavLink>
-            </div>
-            <div className="num mt-2 text-[17px] leading-none text-foreground">
-              {device?.installed_version || "unknown"}
-            </div>
-            <p className="num mt-1.5 text-[9.5px] leading-relaxed text-muted-foreground">
-              {device?.installed_tag || "no build recorded yet — flashing a release sets it"}
-            </p>
-          </div>
+          <DeviceList activeId={device?.id} />
 
           <form onSubmit={saveSettings} className="rounded-md border border-border bg-card p-4">
             <h2 className="label-xs">Bridge settings</h2>
