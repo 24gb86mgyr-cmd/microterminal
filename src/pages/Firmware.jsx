@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import PackageCard from "@/components/firmware/PackageCard";
 import ReleasesCard from "@/components/firmware/ReleasesCard";
 import FlashCard from "@/components/firmware/FlashCard";
+import BatchCard from "@/components/firmware/BatchCard";
 import RepoSource from "@/components/firmware/RepoSource";
 import useFlasher from "@/hooks/useFlasher";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
@@ -111,6 +112,8 @@ export default function Firmware() {
         />
 
         <FlashCard flasher={flasher} />
+
+        <BatchCard flasher={flasher} />
 
         <RepoSource />
       </div>

@@ -109,18 +109,18 @@ export default function useFlasher() {
   }
 
   // The board that was just flashed is the one this record describes: keep the
-  // installed build current so the tracker can mark it without a manual step.
-  async function remember(target) {
+  // installed build current so the tracker can mark it without a manual step. A
+  // batch names the device it wrote, so a queue never stamps the wrong board.
+  async function remember(target, device) {
     if (!target) return;
     try {
-      const page = await base44.entities.Device.list({ limit: 1 });
-      const device = (page.items || [])[0];
-      if (!device) return;
-      await base44.entities.Device.update(device.id, {
+      const record = device?.id ? device : (await base44.entities.Device.list({ limit: 1 })).items?.[0];
+      if (!record?.id) return;
+      await base44.entities.Device.update(record.id, {
         installed_version: target.version || "",
         installed_tag: target.tag || "",
       });
-      say(`device now records ${target.version || target.tag}`, "info");
+      say(`${record.name || "device"} now records ${target.version || target.tag}`, "info");
     } catch {
       say("could not record the installed build on the device", "muted");
     }
@@ -128,7 +128,7 @@ export default function useFlasher() {
 
   // A caller may name the build to write (the one-click run publishes first and
   // flashes that release); otherwise the selected one is used.
-  const flash = useCallback(async (target) => {
+  const flash = useCallback(async (target, device) => {
     if (busyRef.current) return { ok: false, error: "A flash is already running." };
     const chosen = target || release;
     busyRef.current = true;
@@ -160,7 +160,7 @@ export default function useFlasher() {
 
       // Record the build before announcing the finish, so a page reading the
       // device on "done" already sees the new version.
-      await remember(chosen);
+      await remember(chosen, device);
       setPhase("done");
       say("flashed — the board is restarting", "ok");
       return { ok: true };
