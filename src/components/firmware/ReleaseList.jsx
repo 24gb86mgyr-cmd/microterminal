@@ -63,9 +63,8 @@ export default function ReleaseList({ defaultTag }) {
         <div className="flex min-w-0 items-center gap-1.5">
           <HardDriveDownload className="h-4 w-4 shrink-0 text-primary" />
           <h2 className="font-heading text-[15px] font-semibold tracking-[-0.01em] text-foreground">
-            Stable binaries
+            Releases
           </h2>
-          <span className="label-xs hidden sm:inline">published builds · signed download</span>
         </div>
         <span className="num text-[10px] text-muted-foreground">
           {releases === null ? "loading" : `${releases.length} released`}
@@ -122,9 +121,8 @@ export default function ReleaseList({ defaultTag }) {
               )}
             </div>
           ) : (
-            <div className="rounded-md border border-dashed border-border bg-card/40 px-3.5 py-3 text-[11.5px] leading-relaxed text-muted-foreground">
-              No stable build yet. Publish the .bin from your last build and mark it stable — that file is what every
-              Cardputer downloads from here.
+            <div className="rounded-md border border-dashed border-border bg-card/40 px-3.5 py-3 text-[11.5px] text-muted-foreground">
+              No stable build yet — publish a .bin and mark it stable.
             </div>
           )}
 
@@ -137,8 +135,8 @@ export default function ReleaseList({ defaultTag }) {
           {releases === null ? (
             <div className="h-28 animate-pulse rounded-md border border-border bg-card" />
           ) : releases.length === 0 ? (
-            <p className="rounded-md border border-border bg-card px-3.5 py-3 text-[11.5px] leading-relaxed text-muted-foreground">
-              The registry is empty. Build the sketch with flash.sh, then publish the .bin on the left.
+            <p className="rounded-md border border-border bg-card px-3.5 py-3 text-[11.5px] text-muted-foreground">
+              No releases yet — publish the .bin above.
             </p>
           ) : (
             <div className="overflow-hidden rounded-md border border-border bg-card">

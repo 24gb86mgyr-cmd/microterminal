@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
+import { NavLink } from "react-router-dom";
+import { Usb } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ExportForm from "@/components/firmware/ExportForm";
 import ExportFiles from "@/components/firmware/ExportFiles";
 import ReleaseList from "@/components/firmware/ReleaseList";
 import { buildExport, cleanSymbols } from "@/lib/firmwareExport";
 import { NIGHT_HERON } from "@/lib/nightHeron";
-import { Terminal } from "lucide-react";
+
+const STEPS = ["Generate package", "Compile & publish .bin", "Flash the board"];
 
 export default function Firmware() {
   const [device, setDevice] = useState(null);
@@ -58,7 +61,7 @@ export default function Firmware() {
   if (loading) {
     return (
       <main className="mx-auto w-full max-w-[1240px] px-5 py-10 sm:px-8">
-        <div className="h-6 w-48 animate-pulse rounded-sm bg-secondary" />
+        <div className="h-6 w-44 animate-pulse rounded-sm bg-secondary" />
         <div className="mt-6 h-64 animate-pulse rounded-md border border-border bg-card" />
       </main>
     );
@@ -66,59 +69,47 @@ export default function Firmware() {
 
   return (
     <main className="mx-auto w-full max-w-[1240px] px-5 pb-20 pt-7 sm:px-8">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-heading text-[22px] font-medium tracking-tight">Firmware export</h1>
-          <p className="mt-1 max-w-[70ch] text-[12.5px] leading-relaxed text-muted-foreground">
-            One firmware: console, C5 bridge and the tape, with this desk's key and interval baked in. Build it into a
-            .bin, then publish that binary here — every Cardputer downloads the same stable file from this page.
-          </p>
-        </div>
-        <span className="flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-[10px] tracking-[0.12em] text-muted-foreground">
-          <Terminal className="h-3 w-3" /> {NIGHT_HERON.env.toUpperCase()} · {NIGHT_HERON.build.toUpperCase()}
-        </span>
-      </div>
-
-      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-        <div className="min-w-0">
-          <ExportForm
-            refresh={refresh}
-            symbols={symbols}
-            feedUrl={feedUrl}
-            deviceKey={device?.device_key}
-            onRefresh={setRefresh}
-            onGenerate={generate}
-          />
-        </div>
-
-        <div className="min-w-0 space-y-4">
-          <div className="rounded-md border border-border bg-card px-3.5 py-3">
-            <div className="label-xs">How a binary gets here</div>
-            <ol className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-muted-foreground">
-              <li>
-                <span className="num not-italic text-foreground">1.</span> Generate the package and save{" "}
-                <span className="num not-italic text-foreground">flash.sh</span> — it is self-contained: it compiles
-                with PlatformIO, flashes the Cardputer over USB and leaves{" "}
-                <span className="num not-italic text-foreground">{(pkg && pkg.tag) || "<tag>"}.bin</span> with its
-                SHA-256.
-              </li>
-              <li>
-                <span className="num not-italic text-foreground">2.</span> Publish that file once. It is stored
-                privately and served from this page as a signed download, so every Cardputer takes the same build.
-              </li>
-            </ol>
-            <p className="mt-2 border-t border-border pt-2 text-[11px] leading-relaxed text-muted-foreground">
-              The ESP32 compiler cannot run in a browser, so the binary always comes from the build script. Compiling
-              in the Arduino IDE instead? Install{" "}
-              <span className="num not-italic text-foreground">M5Cardputer</span> (it pulls{" "}
-              <span className="num not-italic text-foreground">M5Unified</span> and{" "}
-              <span className="num not-italic text-foreground">M5GFX</span>), pick the M5Stack Cardputer board, then
-              Sketch → Export Compiled Binary and publish the .bin here.
+      <div className="mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-heading text-[24px] font-semibold leading-none tracking-[-0.015em] text-foreground sm:text-[27px]">
+              Firmware
+            </h1>
+            <p className="mt-2 font-body text-[12.5px] leading-snug text-muted-foreground">
+              One unified build · <span className="num not-italic">{NIGHT_HERON.build}</span>
             </p>
           </div>
-
-          <ExportFiles pkg={pkg} />
+          <NavLink
+            to="/flash"
+            className="keycap flex shrink-0 items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-muted-foreground"
+          >
+            <Usb className="h-3 w-3" /> Flasher
+          </NavLink>
         </div>
+        <div className="mt-3 border-t border-border" />
+      </div>
+
+      <ol className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+        {STEPS.map((step, i) => (
+          <li key={step} className="flex items-center gap-3">
+            <span>
+              <span className="mr-1.5 text-primary/70">{i + 1}</span>
+              {step}
+            </span>
+            {i < STEPS.length - 1 && <span className="text-border">/</span>}
+          </li>
+        ))}
+      </ol>
+
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+        <ExportForm
+          refresh={refresh}
+          symbols={symbols}
+          deviceKey={device?.device_key}
+          onRefresh={setRefresh}
+          onGenerate={generate}
+        />
+        <ExportFiles pkg={pkg} />
       </div>
 
       <ReleaseList defaultTag={pkg ? pkg.tag : ""} />

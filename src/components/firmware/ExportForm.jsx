@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { FileDown, KeyRound, X } from "lucide-react";
+import { FileDown, KeyRound } from "lucide-react";
 import { NIGHT_HERON } from "@/lib/nightHeron";
 import { LAB_VERSION } from "@/lib/lab";
 import { cleanRefresh, cleanSymbols } from "@/lib/firmwareExport";
@@ -8,7 +8,7 @@ import { cleanRefresh, cleanSymbols } from "@/lib/firmwareExport";
 const field =
   "mt-1 h-9 w-full rounded-sm border border-border bg-background px-2.5 text-[12px] text-foreground focus:border-primary/60 focus:outline-none";
 
-export default function ExportForm({ refresh, symbols, feedUrl, deviceKey, onRefresh, onGenerate }) {
+export default function ExportForm({ refresh, symbols, deviceKey, onRefresh, onGenerate }) {
   const tape = cleanSymbols(symbols);
   const seconds = cleanRefresh(refresh);
   const ready = Boolean(deviceKey);
@@ -55,27 +55,17 @@ export default function ExportForm({ refresh, symbols, feedUrl, deviceKey, onRef
               </span>
             ))}
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-            {tape.length} symbols · {seconds}s per feed read · Lab {LAB_VERSION}
-            {feedUrl ? ` · feed ${feedUrl.replace(/^https?:\/\//, "").split("/")[0]}` : ""}
+          <p className="mt-2 num text-[10px] text-muted-foreground">
+            {tape.length} symbols · {seconds}s per read · Lab {LAB_VERSION}
           </p>
         </div>
 
-        <div className="flex items-start gap-1.5 rounded-sm border border-border bg-secondary px-2 py-1.5 text-[11px] leading-relaxed text-muted-foreground">
-          <KeyRound className="mt-0.5 h-3 w-3 shrink-0 text-primary/80" />
-          <span>
-            {ready
-              ? "The device key is baked in — the C5 carries the network, so the board needs no WiFi credentials."
-              : "Save the device first: the board needs its device key to reach the feed."}
-          </span>
-        </div>
-
-        {!ready && (
-          <p className="flex items-start gap-1.5 border-l-2 border-down/50 bg-down/10 px-2 py-1.5 text-[11px] leading-relaxed text-down">
-            <X className="mt-0.5 h-3 w-3 shrink-0" />
-            Without a device key the board boots and finds nothing.
-          </p>
-        )}
+        <p
+          className={`flex items-center gap-1.5 text-[10.5px] ${ready ? "text-muted-foreground" : "text-down"}`}
+        >
+          <KeyRound className="h-3 w-3 shrink-0" />
+          {ready ? "Device key baked in" : "No device key — save the device first"}
+        </p>
 
         <button
           type="submit"
@@ -83,9 +73,6 @@ export default function ExportForm({ refresh, symbols, feedUrl, deviceKey, onRef
         >
           <FileDown className="h-3.5 w-3.5" /> GENERATE PACKAGE
         </button>
-        <p className="text-center text-[10px] leading-relaxed text-muted-foreground">
-          Regenerate after changing the tape or the interval — the sketch is written at export time.
-        </p>
       </div>
     </form>
   );

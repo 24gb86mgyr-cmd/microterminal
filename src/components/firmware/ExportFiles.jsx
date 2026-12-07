@@ -16,12 +16,9 @@ function save(name, code) {
 export default function ExportFiles({ pkg }) {
   if (!pkg) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-md border border-dashed border-border bg-card/40 px-6 py-10 text-center">
+      <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-md border border-dashed border-border bg-card/40 px-6 py-10 text-center">
         <Terminal className="h-5 w-5 text-muted-foreground" />
-        <p className="mt-2 max-w-[36ch] text-[12px] leading-relaxed text-muted-foreground">
-          Nothing generated yet. Set the network, then generate the package — the sketch, the build script and the
-          manifest appear here, ready to download.
-        </p>
+        <p className="mt-2 text-[12px] text-muted-foreground">Generate a package to see the sketch and flash script.</p>
       </div>
     );
   }
