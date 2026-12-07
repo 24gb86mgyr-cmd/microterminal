@@ -6,6 +6,7 @@ import EarthDashboard from "@/components/lab/EarthDashboard";
 import BleConnectivityPanel from "@/components/lab/ble/BleConnectivityPanel";
 import LoraFlowPanel from "@/components/lab/lora/LoraFlowPanel";
 import GnssTrackingPanel from "@/components/lab/gnss/GnssTrackingPanel";
+import NfcBenchPanel from "@/components/lab/nfc/NfcBenchPanel";
 import CommandTerminal from "@/components/lab/CommandTerminal";
 import UsbDock from "@/components/lab/UsbDock";
 import SessionLog from "@/components/lab/SessionLog";
@@ -62,6 +63,8 @@ export default function Lab() {
             checking={checking}
             onCheck={check}
           />
+
+          <NfcBenchPanel device={device} serial={serial} />
 
           <BleConnectivityPanel device={device} />
 

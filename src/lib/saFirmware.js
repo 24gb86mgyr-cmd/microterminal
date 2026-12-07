@@ -9,6 +9,7 @@
 import { SA_MODES, SA_VERSION } from "@/lib/saConsole";
 import { normalizeMeshSettings } from "@/lib/mesh";
 import { buildBleBlock } from "@/lib/bleFirmware";
+import { buildNfcBlock } from "@/lib/nfcBlock";
 
 // The C5 at this address is the server: it owns the network, holds the feed URL
 // and the key, and stays associated in every mode. The board only carries the
@@ -27,6 +28,7 @@ export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSe
   const buses = SA_MODES.map((mode) => `"${mode.bus}"`).join(", ");
   const key = String(deviceKey || "").trim() || "REPLACE_WITH_DEVICE_KEY";
   const ble = buildBleBlock();
+  const nfc = buildNfcBlock();
 
   return `// NIGHT HERON UNIFIED ${SA_VERSION} - one firmware for the desk and the board
 // Board: M5Cardputer (ESP32-S3). Library: M5Cardputer.
@@ -548,7 +550,7 @@ String runVerb(const String &raw) {
   if (!upper.length()) return "";
 
   if (upper == "HELP" || upper == "?") {
-    return "HELP | MODE | M <n> | TAPE | FEED | MESH SYNC | BLE ON|OFF|STATUS | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
+    return "HELP | MODE | M <n> | TAPE | FEED | MESH SYNC | BLE ON|OFF|STATUS | NFC INFO|ARM|SCAN|READ|WRITE|APDU|NDEF|EMU | SCAN | BRIDGE | KEYS | STATUS | VERSION | BUILD | PING | ~ | CLS";
   }
   if (upper == "MODE" || upper == "MODES") {
     String out = "Select mode:";
@@ -594,7 +596,9 @@ String runVerb(const String &raw) {
   if (upper == "USB CHECK") {
     return String("usb ok - 115200 baud - tx free ") + Serial.availableForWrite() + " bytes - queued " + txQueue.length();
   }
-  if (upper == "NFC STATUS") return "nfc ok - ST25R3916 ready - field off";
+  // The NFC bench, folded in from its own sketch: reader, writer and emulation
+  // answer the same grammar here as they did standing alone.
+  if (upper.startsWith("NFC")) return nfcVerb(cmd);
   // The direct link is the point of the BLE block: it reports what is really
   // advertising and how many peers are listening, not a canned sentence.
   if (upper == "BLE STATUS" || upper == "BT STATUS") {
@@ -771,7 +775,7 @@ void heartbeat() {
   if (c5Post("/functions/deviceTelemetry", body, out)) bridgeRtt = millis() - started;
 }
 
-${ble}void setup() {
+${nfc}${ble}void setup() {
   Serial.begin(115200);
   delay(250);
   auto cfg = M5.config();
@@ -796,6 +800,7 @@ void loop() {
   pollSerial();
   bridgeTick();
   bleTick();
+  nfcTick();
   shellPoll();
   feedPoll();
   heartbeat();

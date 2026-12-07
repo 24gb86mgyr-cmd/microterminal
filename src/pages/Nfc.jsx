@@ -43,10 +43,7 @@ export default function Nfc() {
               { label: "Protocol", value: (data) => data.protocol || "—", tone: "primary" },
               { label: "UID", value: (data) => data.uid || "—" },
               { label: "Type", value: (data) => data.type || "—" },
-              {
-                label: "ATQA / SAK",
-                value: (data) => [data.atqa, data.sak].filter(Boolean).join(" / ") || "—",
-              },
+              { label: "ATQA / SAK", value: (data) => data.atqa_sak || "—" },
               {
                 label: "Blocks",
                 value: (data) => (typeof data.blocks === "number" ? String(data.blocks) : "—"),

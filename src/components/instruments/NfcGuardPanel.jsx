@@ -4,15 +4,16 @@ import { fmtTime } from "@/lib/format";
 import { NFC_HOLD_MS } from "@/lib/lab";
 
 const STEPS = [
-  ["BtnA", "Arm exactly one operation for 30 seconds"],
-  ["Enter", "Scan A/B/F/V and read the active PICC"],
-  ["W", "Write one block, or the compiled NDEF text, to the active tag"],
-  ["E", "Emulate the NFC-A or NFC-F profile"],
-  ["C", "Cancel the session"],
-  ["DEL", "Leave and disarm"],
+  ["NFC ARM", "Arm exactly one operation for 30 seconds (BtnA on the board does the same)"],
+  ["NFC SCAN", "Inventory A/B/F/V, or one family, and keep the last PICC active"],
+  ["NFC READ", "Read one block, or DUMP the whole user area"],
+  ["NFC WRITE", "Write one block while the guard is open"],
+  ["NFC NDEF", "Read the NDEF text, or WRITE a new one"],
+  ["NFC EMU", "Present the NFC-A or NFC-F profile for 20 s"],
+  ["NFC CANCEL", "Drop the field and disarm"],
 ];
 
-// CLI6 Colony R04 holds NFC closed until a physical key arms one operation.
+// Unified R02.2 holds NFC closed until an arm opens exactly one operation.
 export default function NfcGuardPanel({ health, reading }) {
   const data = health?.data || {};
   // The firmware ships restricted; only an explicit NO opens the guard.
@@ -59,7 +60,7 @@ export default function NfcGuardPanel({ health, reading }) {
       </div>
 
       <div className="border-t border-border/70 px-3.5 py-2.5">
-        <div className="label-xs mb-1.5">On the device panel</div>
+        <div className="label-xs mb-1.5">Verbs · USB or the C5 relay</div>
         <ul className="space-y-1">
           {STEPS.map(([key, detail]) => (
             <li key={key} className="flex gap-2 text-[11px] leading-relaxed text-muted-foreground">

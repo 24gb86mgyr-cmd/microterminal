@@ -85,6 +85,11 @@ export const NFC_PROTOCOLS = [
 export const NFC_COMMANDS = [
   { cmd: "NFC INFO", detail: "Reader identity, RF field state and the last PICC on the bench." },
   {
+    cmd: "NFC ARM",
+    detail: "Opens one write or emulation for 30 s from the desk. BtnA on the board does the same.",
+    armed: true,
+  },
+  {
     cmd: "NFC SCAN [A|B|F|V|ALL]",
     detail: "Inventory one family, or all four. Each PICC is identified and the last one stays active.",
   },
@@ -117,8 +122,7 @@ export const NFC_SAMPLE = {
   protocol: "A",
   uid: "04:A2:19:5C:81:00:00",
   type: "NTAG_213",
-  atqa: "0044",
-  sak: "00",
+  atqa_sak: "0044/00",
   blocks: 45,
   ndef: "nightheron://tape/NVDA",
   apdu_sw: "9000",

@@ -5,13 +5,13 @@ import { NFC_HOLD_MS } from "@/lib/lab";
 const STEPS = [
   {
     n: "1",
-    title: "Arm on the device",
-    detail: "Press BtnA on the NFC panel. The firmware opens exactly one write or emulation for 30 seconds — the desk cannot do this remotely.",
+    title: "Arm once",
+    detail: "Run NFC ARM from the Lab, or press BtnA on the NFC panel. The firmware opens exactly one write or emulation for 30 seconds.",
   },
   {
     n: "2",
     title: "Start one operation",
-    detail: "Run NFC WRITE <block> <hex>, NFC NDEF WRITE <text> or NFC EMU A|F from the Lab. One operation per hold, then the guard closes itself.",
+    detail: "Run NFC WRITE <block> <hex>, NFC NDEF WRITE <text> or NFC EMU A|F. One operation per arm, then the guard closes itself.",
   },
   {
     n: "3",
@@ -57,8 +57,8 @@ export default function NfcWritePanel({ health }) {
           </span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Hold window {Math.round(NFC_HOLD_MS / 1000)} s. The written record is compiled into the firmware — the desk
-          never sends its own payload, so a scan can never be turned into an arbitrary write.
+          Hold window {Math.round(NFC_HOLD_MS / 1000)} s. The payload is typed at the desk and written only while the
+          guard is open, so a scan can never turn into an arbitrary write.
         </p>
         <p className="mt-1.5 flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-primary" />

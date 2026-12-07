@@ -19,6 +19,10 @@ build_flags =
 lib_deps =
   m5stack/M5Cardputer
   h2zero/NimBLE-Arduino@^1.4.3
+  m5stack/M5UnitUnified@^0.6.5
+  m5stack/M5Utility@^0.3.1
+  m5stack/M5HAL@^0.1.4
+  https://github.com/m5stack/M5Unit-NFC.git#471a6e02e8052264d39b3ac97005ce4de9d1cb91
 `;
 
 export function buildPioFlasher({ sketch, tag = "nightheron" }) {
