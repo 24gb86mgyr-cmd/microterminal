@@ -7,6 +7,7 @@
 // never drift apart.
 
 import { SA_MODES, SA_VERSION } from "@/lib/saConsole";
+import { normalizeMeshSettings } from "@/lib/mesh";
 
 const DEFAULT_HOST = "micro-ticker-flow.base44.app";
 
@@ -14,8 +15,10 @@ const DEFAULT_HOST = "micro-ticker-flow.base44.app";
 // the board actually shows — this list never ships inside the sketch.
 export const TAPE_SYMBOLS = ["SPY", "QQQ", "DIA", "GLD", "CL=F", "BTC-USD", "ETH-USD", "IWM"];
 
-export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSeconds = 15 } = {}) {
+export function buildSaFirmware({ deviceKey = "", host = DEFAULT_HOST, refreshSeconds = 15, mesh = null } = {}) {
   const seconds = Math.min(3600, Math.max(10, Math.round(Number(refreshSeconds) || 15)));
+  const radio = normalizeMeshSettings(mesh);
+  const cstr = (value) => JSON.stringify(String(value ?? ""));
   const names = SA_MODES.map((mode) => `"${mode.name}"`).join(", ");
   const buses = SA_MODES.map((mode) => `"${mode.bus}"`).join(", ");
   const key = String(deviceKey || "").trim() || "REPLACE_WITH_DEVICE_KEY";
@@ -164,13 +167,24 @@ uint32_t lastScroll = 0;
 // (companion framing). Without an adapter every verb answers honestly instead
 // of pretending a frame left the board.
 //
-//   MESH SYNC <proto> | MESH STATUS | MESH DRAIN
+//   MESH SYNC <proto> | MESH STATUS | MESH CONFIG | MESH DRAIN
 //   MESH SEND CH <n> <text> | MESH SEND DM <node> <text>
 //
 // The adapter implements the weak hooks below and calls meshInbound() for every
 // frame it hears. Nothing here claims a delivery it did not see.
-const char *MESH_HELP = "MESH SYNC <proto> | STATUS | DRAIN | SEND CH <n> <text> | SEND DM <node> <text>";
+const char *MESH_HELP = "MESH SYNC <proto> | CONFIG | STATUS | DRAIN | SEND CH <n> <text> | SEND DM <node> <text>";
 String meshProto = "meshtastic";
+
+// Radio provisioning, written into the sketch when the desk exports it. The
+// adapter applies these on boot; MESH CONFIG prints them back so a build can be
+// checked against the desk instead of trusting either side's memory.
+const char *MESH_NODE_NAME = ${cstr(radio.node_name)};
+const char *MESH_REGION = ${cstr(radio.region)};
+const float MESH_FREQ_MHZ = ${radio.freq};
+const uint8_t MESH_SF = ${radio.sf};
+const float MESH_BW_KHZ = ${radio.bw};
+const char *MESH_CHANNEL = ${cstr(radio.channel_name)};
+const char *MESH_PSK = ${cstr(radio.psk)};
 String meshRadio = "not linked";
 String meshRx = "";
 uint32_t meshSeq = 0;
@@ -622,6 +636,12 @@ String runVerb(const String &raw) {
         }
       }
       return out + "\\nMESH END";
+    }
+
+    if (upper == "MESH CONFIG") {
+      return String("mesh config - node ") + MESH_NODE_NAME + " - region " + MESH_REGION + " - " +
+             String(MESH_FREQ_MHZ, 3) + " MHz SF" + (unsigned)MESH_SF + " BW" + String(MESH_BW_KHZ, 0) +
+             " - channel " + MESH_CHANNEL + " - psk " + (strlen(MESH_PSK) ? "set" : "none");
     }
 
     if (upper == "MESH DRAIN") {

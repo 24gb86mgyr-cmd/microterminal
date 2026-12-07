@@ -6,6 +6,7 @@ import MeshConversationList from "@/components/mesh/MeshConversationList";
 import MeshThread from "@/components/mesh/MeshThread";
 import MeshComposer from "@/components/mesh/MeshComposer";
 import MeshContract from "@/components/mesh/MeshContract";
+import MeshSettings from "@/components/mesh/MeshSettings";
 
 const timeOf = (value) => new Date(value).toLocaleTimeString("en-US", { hour12: false });
 
@@ -120,6 +121,14 @@ export default function Mesh() {
           />
         </div>
       </div>
+
+      <MeshSettings
+        settings={mesh.settings}
+        onSave={mesh.saveSettings}
+        saving={mesh.saving}
+        onProbe={() => mesh.probe("MESH CONFIG")}
+        canProbe={!offline}
+      />
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <MeshContract info={info} />

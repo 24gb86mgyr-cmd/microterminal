@@ -160,3 +160,64 @@ export function upsertNode(list, node) {
   next.push({ ...node, at: new Date().toISOString() });
   return next.slice(-32);
 }
+
+// ---------------------------------------------------------------- provisioning
+// What the desk writes into the sketch. The adapter applies these on boot, and
+// MESH CONFIG prints them back, so a build can be checked against the desk.
+
+export const MESH_REGIONS = [
+  { id: "US", label: "US 902–928", freq: 915.0 },
+  { id: "EU_868", label: "EU 863–870", freq: 869.525 },
+  { id: "EU_433", label: "EU 433", freq: 433.175 },
+  { id: "ANZ", label: "ANZ 915–928", freq: 915.0 },
+  { id: "JP", label: "JP 920", freq: 920.0 },
+  { id: "KR", label: "KR 920.9", freq: 920.9 },
+  { id: "TW", label: "TW 923", freq: 923.0 },
+  { id: "IN", label: "IN 865", freq: 865.0 },
+];
+
+export const MESH_PRESETS = [
+  { id: "SHORT_FAST", label: "Short fast", sf: 7, bw: 250 },
+  { id: "MEDIUM_FAST", label: "Medium fast", sf: 9, bw: 250 },
+  { id: "LONG_FAST", label: "Long fast", sf: 9, bw: 125 },
+  { id: "LONG_SLOW", label: "Long slow", sf: 11, bw: 125 },
+  { id: "VERY_LONG_SLOW", label: "Very long slow", sf: 12, bw: 125 },
+];
+
+export const MESH_DEFAULTS = {
+  node_name: "nh-desk",
+  region: "US",
+  preset: "LONG_FAST",
+  channel_name: "LongFast",
+  psk: "",
+};
+
+export function regionOf(id) {
+  return MESH_REGIONS.find((row) => row.id === id) || MESH_REGIONS[0];
+}
+
+export function presetOf(id) {
+  return MESH_PRESETS.find((row) => row.id === id) || MESH_PRESETS.find((row) => row.id === MESH_DEFAULTS.preset);
+}
+
+// Takes the raw settings object, never the device: the sketch builder has the
+// stored values, not a record.
+export function normalizeMeshSettings(raw) {
+  const saved = raw && typeof raw === "object" ? raw : {};
+  const region = regionOf(saved.region);
+  const preset = presetOf(saved.preset);
+  return {
+    node_name: String(saved.node_name || MESH_DEFAULTS.node_name).slice(0, 20),
+    region: region.id,
+    preset: preset.id,
+    channel_name: String(saved.channel_name || MESH_DEFAULTS.channel_name).slice(0, 16),
+    psk: String(saved.psk || "").slice(0, 64),
+    freq: region.freq,
+    sf: preset.sf,
+    bw: preset.bw,
+  };
+}
+
+export function meshSettingsOf(device) {
+  return normalizeMeshSettings(device && device.mesh);
+}

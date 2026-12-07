@@ -36,6 +36,10 @@
       "type": "object",
       "description": "Latest instrument reading posted by the firmware, keyed by instrument: network, power, nfc, chronos, wexp"
     },
+    "mesh": {
+      "type": "object",
+      "description": "Radio provisioning baked into the R02.2 sketch on export: node_name, region, preset, channel_name, psk"
+    },
     "launcher_host": {
       "type": "string",
       "default": "172.20.10.2",

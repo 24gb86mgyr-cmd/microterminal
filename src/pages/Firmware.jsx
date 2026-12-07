@@ -50,6 +50,7 @@ export default function Firmware() {
         refreshSeconds: refresh,
         deviceKey: device?.device_key,
         feedUrl,
+        mesh: device?.mesh,
       })
     );
   }

@@ -28,8 +28,8 @@ export function exportTag(date = new Date()) {
   )}${pad(date.getSeconds())}`;
 }
 
-export function buildSketch({ deviceKey, refreshSeconds, tag, generatedAt }) {
-  const sketch = buildSaFirmware({ deviceKey, refreshSeconds: cleanRefresh(refreshSeconds) });
+export function buildSketch({ deviceKey, refreshSeconds, tag, generatedAt, mesh }) {
+  const sketch = buildSaFirmware({ deviceKey, refreshSeconds: cleanRefresh(refreshSeconds), mesh });
   const head = `// NIGHT HERON export ${tag} · ${NIGHT_HERON.build} · generated ${generatedAt}`;
   return `${head}\n${sketch}`;
 }

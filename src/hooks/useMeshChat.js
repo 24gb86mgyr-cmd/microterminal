@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { base44 } from "@/api/base44Client";
 import useDevice from "@/hooks/useDevice";
 import useMeshLink from "@/hooks/useMeshLink";
 import {
   buildSendCommand,
   clampText,
+  meshSettingsOf,
   parseMeshOutput,
   protocolOf,
   upsertChannel,
@@ -70,6 +72,8 @@ export default function useMeshChat() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
   const [lastSync, setLastSync] = useState(null);
+  const [savedSettings, setSavedSettings] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   const seen = useRef(new Set());
   const [messages, setMessages] = useState(() => {
@@ -342,10 +346,37 @@ export default function useMeshChat() {
     });
   }, [protocol]);
 
+  // Provisioning: stored on the device record so the firmware export bakes the
+  // same values the desk shows. The board is asked for its own copy separately.
+  const settings = useMemo(() => savedSettings || meshSettingsOf(device), [savedSettings, device]);
+
+  const saveSettings = useCallback(
+    async (next) => {
+      if (!device) throw new Error("No device record yet — create one on the Device page first.");
+      setSaving(true);
+      try {
+        await base44.entities.Device.update(device.id, { mesh: next });
+        setSavedSettings(meshSettingsOf({ mesh: next }));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [device]
+  );
+
+  const probe = useCallback(async (line) => {
+    const res = await queryRef.current(line, { timeout: 8000 });
+    return res.output || res.error || "";
+  }, []);
+
   return {
     protocol,
     setProtocol,
     info: protocolOf(protocol),
+    settings,
+    saveSettings,
+    saving,
+    probe,
     transport: link.transport,
     serial: link.serial,
     readiness,
