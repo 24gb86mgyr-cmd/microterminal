@@ -169,12 +169,15 @@ export const SA_MODES = [
     n: 14,
     name: "WIFI",
     bus: "Wi-Fi",
-    hint: "The C5's own station. The bridge already holds the association.",
+    hint: "Station/AP via the C5. SNIFF instead uses the S3's own radio for passive monitor-mode capture.",
     verbs: [
       ["WIFI SCAN", "List access points in range"],
       ["WIFI STATUS", "Band, channel, RSSI, address"],
       ["WIFI JOIN <ssid>", "Ask the C5 to associate"],
       ["WIFI AP", "Bring up the device's own access point"],
+      ["SNIFF START [ch|HOP]", "Passive monitor-mode capture on the S3's own radio — receive only"],
+      ["SNIFF STOP", "End capture; Wi-Fi station resumes if it was running"],
+      ["SNIFF STATUS", "Channel, packets seen, drops"],
     ],
   },
   {
