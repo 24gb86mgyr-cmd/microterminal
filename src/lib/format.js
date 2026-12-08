@@ -45,11 +45,16 @@ export function isFresh(lastSeen, seconds = 120) {
   return Date.now() - time < seconds * 1000;
 }
 
+// The device key is the only credential the anonymous device endpoints accept,
+// so it comes from the platform CSPRNG and from nothing else: 20 random bytes as
+// 40 hex characters. There is no weaker fallback - if the browser cannot give
+// us real entropy we refuse to mint a key rather than ship a guessable one.
 export function makeDeviceKey() {
-  const random = () => Math.random().toString(36).slice(2, 12);
-  try {
-    return (crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "")).slice(0, 40);
-  } catch {
-    return `${random()}${random()}${random()}${random()}`;
+  const bytes = new Uint8Array(20);
+  const source = typeof crypto !== "undefined" ? crypto : null;
+  if (!source || typeof source.getRandomValues !== "function") {
+    throw new Error("No secure random source available - cannot create a device key.");
   }
+  source.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
