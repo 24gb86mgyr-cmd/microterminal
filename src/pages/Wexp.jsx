@@ -7,6 +7,7 @@ import ShellConsole from "@/components/wexp/ShellConsole";
 import CommandCatalog from "@/components/wexp/CommandCatalog";
 import ShellFirmwareCard from "@/components/wexp/ShellFirmwareCard";
 import ProtocolTestBench from "@/components/wexp/ProtocolTestBench";
+import PacketCapturePanel from "@/components/wexp/PacketCapturePanel";
 import useDevice from "@/hooks/useDevice";
 import useSaShell from "@/hooks/useSaShell";
 import { fmtTime, isFresh } from "@/lib/format";
@@ -74,6 +75,8 @@ export default function Wexp() {
         </div>
 
         <ProtocolTestBench shell={shell} />
+
+        <PacketCapturePanel shell={shell} />
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div className="space-y-6">
