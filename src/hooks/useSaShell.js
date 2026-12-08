@@ -42,6 +42,7 @@ export default function useSaShell({ device } = {}) {
     setRelay((prev) => ({ frames: prev.frames + fresh.length, lastFrame: Date.now() }));
     fresh.forEach((text) => {
       if (!text || text.startsWith("> ") || text.startsWith("sa> ")) return;
+      if (text.startsWith("#PCAP ")) return; // captured-frame data — useWifiSniff owns these
       if (text.startsWith("[connected")) {
         push("sys", text.replace(/[[\]]/g, ""));
         return;
