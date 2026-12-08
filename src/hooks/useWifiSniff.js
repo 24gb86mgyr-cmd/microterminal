@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PcapWriter, parsePcapLine } from "@/lib/pcapBuilder";
 
 // Passive Wi-Fi packet capture, assembled into a real .pcap the person can
@@ -76,8 +76,6 @@ export default function useWifiSniff(serial) {
     setError("");
   }, [getWriter]);
 
-  const downloadUrl = useMemo(() => null, []); // created on demand — see download()
-
   const download = useCallback(() => {
     const writer = getWriter();
     if (!writer.packetCount) return;
@@ -92,5 +90,5 @@ export default function useWifiSniff(serial) {
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }, [getWriter]);
 
-  return { packetCount, byteLength, capturing, error, start, stop, clear, download, downloadUrl };
+  return { packetCount, byteLength, capturing, error, start, stop, clear, download };
 }
