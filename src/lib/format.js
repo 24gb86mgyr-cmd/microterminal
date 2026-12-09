@@ -45,11 +45,14 @@ export function isFresh(lastSeen, seconds = 120) {
   return Date.now() - time < seconds * 1000;
 }
 
+// The device key is the only credential the anonymous device endpoints accept,
+// so it comes from the platform CSPRNG and never from Math.random. 20 random
+// bytes give the same 40 hex characters the firmware and the feed URL carry.
+// getRandomValues is available wherever randomUUID is not; if no CSPRNG exists
+// at all this throws, and the caller reports the failure instead of quietly
+// minting a guessable key.
 export function makeDeviceKey() {
-  const random = () => Math.random().toString(36).slice(2, 12);
-  try {
-    return (crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "")).slice(0, 40);
-  } catch {
-    return `${random()}${random()}${random()}${random()}`;
-  }
+  const bytes = new Uint8Array(20);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
