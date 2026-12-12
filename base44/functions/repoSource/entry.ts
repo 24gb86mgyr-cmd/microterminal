@@ -28,7 +28,14 @@ export default async function (req) {
       if (typeof path !== "string" || !path || path.includes("..")) {
         return json({ error: 'A valid file path is required' }, 400);
       }
-      const raw = await fetch(`${api}/contents/${encodeURI(path)}?ref=${BRANCH}`, {
+      // encodeURI leaves ? & = # alone, so a path could smuggle its own query
+      // string and swap the ref (reading the repo at another branch or commit).
+      // Reject those characters outright, then encode segment by segment.
+      if (/[?#&=]/.test(path)) {
+        return json({ error: 'A valid file path is required' }, 400);
+      }
+      const encoded = path.split("/").map(encodeURIComponent).join("/");
+      const raw = await fetch(`${api}/contents/${encoded}?ref=${BRANCH}`, {
         headers: { ...headers, Accept: "application/vnd.github.raw" },
         signal: AbortSignal.timeout(15000),
       });
