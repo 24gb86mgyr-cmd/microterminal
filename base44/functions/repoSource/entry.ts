@@ -8,6 +8,21 @@ const MAX_FILE = 200000;
 
 const json = (body, status = 200) => Response.json(body, { status });
 
+// A file path is encoded one segment at a time with encodeURIComponent, never
+// with encodeURI: encodeURI leaves ? & = # alone, so a crafted path could append
+// its own query parameters (a different ref) to the request URL. Reserved
+// characters and dot segments are refused outright, and each remaining segment
+// is encoded so the path stays inside the URL's path and cannot alter the query.
+function contentPath(path) {
+  if (typeof path !== "string") return null;
+  const segments = path.split("/").filter((segment) => segment.length > 0);
+  if (!segments.length) return null;
+  for (const segment of segments) {
+    if (segment === "." || segment === ".." || /[?#&=]/.test(segment)) return null;
+  }
+  return segments.map((segment) => encodeURIComponent(segment)).join("/");
+}
+
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -25,10 +40,11 @@ export default async function (req) {
     const api = `https://api.github.com/repos/${REPO}`;
 
     if (path) {
-      if (typeof path !== "string" || !path || path.includes("..")) {
+      const encoded = contentPath(path);
+      if (!encoded) {
         return json({ error: 'A valid file path is required' }, 400);
       }
-      const raw = await fetch(`${api}/contents/${encodeURI(path)}?ref=${BRANCH}`, {
+      const raw = await fetch(`${api}/contents/${encoded}?ref=${BRANCH}`, {
         headers: { ...headers, Accept: "application/vnd.github.raw" },
         signal: AbortSignal.timeout(15000),
       });
