@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Night Heron · WEXP Desk</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header><div class="identity"><span class="mark" aria-hidden="true">NH</span><div><h1>NIGHT HERON</h1><span class="small">WEXP DESK / R03</span></div></div><nav aria-label="Instruments"><button class="tab active" data-page="terminal">WEXP / SERIAL</button><button class="tab" data-page="capture">CAPTURE</button><button class="tab" data-page="lab">LAB</button><button class="tab" data-page="flows">FLOWS</button><button class="tab" data-page="fundamentals">FUNDAMENTALS</button></nav><span id="link" class="status">● OFFLINE</span></header>
+<main>
+<section id="terminal" class="page">
+<div class="pagehead"><div><h2>WEXP · Serial terminal</h2><p>The board executes every command. No cloud relay or local shell impersonation.</p></div><span class="chip">PHOSPHOR NEON</span></div>
+<div id="notice" class="notice" role="status" aria-live="polite">Choose a board and connect its USB data cable.</div>
+<div class="workbench">
+<section class="panel terminalPanel">
+<div class="panelhead"><h3>USB SERIAL</h3><div class="tools"><button id="pause" aria-pressed="false">Pause view</button><button id="clear" title="Clear local output only">Clear view</button><button id="save">Save log</button></div></div>
+<div class="connection">
+<label>Target<select id="target"><option value="p4">P4 / WEXP-32</option><option value="adv">Cardputer ADV</option><option value="generic">Generic serial</option></select></label>
+<label>Baud<select id="baud"><option>9600</option><option>19200</option><option>38400</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option><option>921600</option></select></label>
+<label>Ending<select id="eol"><option>LF</option><option>CR</option><option>CRLF</option></select></label><button id="connect" class="primary">Connect USB</button><button id="disconnect" disabled>Disconnect</button>
+</div>
+<div class="foot"><span id="reported">Board mode unknown</span><label class="follow"><input type="checkbox" id="fold"> Fold repeated BLE errors</label></div><div class="tools filterbar"><input type="search" id="filter" maxlength="128" placeholder="Filter output · literal text" aria-label="Filter terminal output"><span id="visible" class="small"></span></div>
+<pre id="screen" role="log" aria-label="Serial output" tabindex="0"></pre>
+<div class="foot"><span id="traffic">RX 0 B / TX 0 B</span><span id="lastRx">No response yet</span><label class="follow"><input type="checkbox" id="follow" checked> Follow output</label></div>
+<form id="commandForm"><span class="prompt" aria-hidden="true">NH&gt;</span><input id="command" type="text" aria-label="Command" placeholder="HELP" autocomplete="off" spellcheck="false" disabled><button id="send" type="submit" class="primary" disabled>Send ↵</button></form>
+<div class="caution">Logs stay in memory until exported. Do not enter passwords or secret keys. USB transfer completion is not a command execution acknowledgment.</div>
+</section>
+<aside class="panel catalogPanel"><div class="panelhead"><h3>COMMAND DIRECTORY</h3><span id="modeCount" class="small">26 MODES</span></div>
+<div id="p4catalog"><input id="search" class="search" type="search" placeholder="Find mode — Wi-Fi, BLE, UART" aria-label="Search modes"><div id="modes" class="modes"></div><div class="modeDetail"><h3 id="modeTitle">01 · HIZ</h3><p id="capability" class="small"></p><p id="modeDescription">Home console</p><div class="tools"><button id="stageMode" class="primary">Stage mode</button><button id="stageHelp">Stage mode help</button></div></div></div>
+<div id="otherCatalog" hidden><p class="inset">No P4 mode assumptions for this target. Ask the connected firmware for its own help.</p></div>
+<div class="modeDetail"><h3>Board commands</h3><div id="quick" class="quick"></div><p class="small">Selecting a command fills the editor. Send explicitly to execute.</p></div>
+</aside>
+</div>
+</section>
+<section id="capture" class="page" hidden>
+<div class="pagehead"><div><h2>Capture · Byte inspector</h2><p>Inspect incoming bytes before text decoding. Freeze holds this view while reception continues.</p></div><span class="chip">RX ONLY</span></div>
+<div class="panel">
+<div class="panelhead"><h3 id="source">LIVE RX</h3><div class="tools"><button id="freeze" class="primary">Freeze</button><button id="binary">Save .bin</button><button id="discard">Clear capture</button></div></div>
+<div class="foot"><span id="retained"></span><span id="offset"></span><span>64 KiB ring · 16 bytes/row</span></div>
+<div class="tools filterbar"><select aria-label="Search encoding" id="encoding"><option value="text">UTF-8</option><option value="hex">Hex</option></select><input type="search" id="pattern" maxlength="128" placeholder="Find bytes" aria-label="Find bytes"><button id="prevHit">Previous</button><button id="nextHit">Next</button><span class="small" id="found" role="status"></span></div>
+<div id="dump" tabindex="0" aria-label="Hex and ASCII output"></div>
+<div class="foot"><div class="tools"><button id="prevPage">← Page</button><span id="pageCount"></span><button id="nextPage">Page →</button></div><label>Open local file (≤64 KiB) <input type="file" id="loadBin"></label></div>
+</div><p class="small">Opening a file never sends it to the board. Switching back to live discards the snapshot. A new session clears the capture.</p>
+</section>
+<section id="lab" class="page" hidden><div class="pagehead"><div><h2>Instrument lab</h2><p>Inspect this serial session and stage diagnostics for the connected board.</p></div></div>
+<div class="metrics"><div class="panel metric"><span>SESSION</span><strong id="labState">OFFLINE</strong></div><div class="panel metric"><span>RX BYTES</span><strong id="labRx">0</strong></div><div class="panel metric"><span>TX BYTES</span><strong id="labTx">0</strong></div><div class="panel metric"><span>LAST RX</span><strong id="labLast">—</strong></div></div>
+<div class="panel"><div class="panelhead"><h3>Device diagnostics</h3><span class="small">MANUAL / SINGLE COMMAND</span></div><div id="probes" class="probes"></div><p class="inset small">No automatic scan, polling, command replay, firmware upload or switching of hardware modes. Results appear in WEXP / SERIAL.</p></div>
+<div class="panel spaced"><div class="panelhead"><h3>Byte inspector</h3><span class="small">LOCAL ONLY</span></div><div class="inset"><label>Text or ASCII command<input id="codecInput" placeholder="HELP" spellcheck="false" maxlength="240"></label><pre id="codecOut">—</pre><p class="small">UTF-8 bytes only; nothing is transmitted.</p></div></div>
+<div class="panel spaced"><div class="panelhead"><h3>Session events</h3><button id="clearEvents">Clear</button></div><pre id="events" class="eventLog">No session events.</pre></div></section>
+<section id="flows" class="page" hidden><div class="pagehead"><div><h2>Maritime flows</h2><p>Import a dated PortWatch flow snapshot from the original Microterminal.</p></div></div><div class="panel inset"><label class="fileLabel">PortWatch JSON snapshot<input id="flowFile" type="file" accept=".json,application/json"></label><p id="flowStatus" class="small">No data loaded. This is not a live feed.</p><div id="flowResult"></div></div></section>
+<section id="fundamentals" class="page" hidden><div class="pagehead"><div><h2>Company fundamentals</h2><p>Inspect a dated companyMetrics JSON snapshot from the original Microterminal.</p></div></div><div class="panel inset"><label class="fileLabel">Fundamentals JSON snapshot<input id="fundFile" type="file" accept=".json,application/json"></label><p id="fundStatus" class="small">No data loaded. This is not a live feed.</p><div id="fundResult"></div></div></section>
+</main>
+<footer>LOCAL DESK · R03 <span>Independent of A1 wireless keyboard firmware</span></footer>
+</body></html>

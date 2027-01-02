@@ -1,0 +1,32 @@
+✔ 26 modes match P4 source (1.692932ms)
+✔ single line, explicit endings and strict length, no silent truncation (1.036442ms)
+✔ partial prompts, split controls, CRLF, and Unicode (0.558685ms)
+✔ bounded scrollback and oversized unterminated line (26.750053ms)
+✔ one real logical write, no auto-send at open; RX count from port (20.927511ms)
+✔ concurrent writes are rejected; no queued send (30.933834ms)
+✔ write fault closes and is not replayed (31.017496ms)
+✔ deadline revokes connection, never retries (77.232264ms)
+✔ unplug ends session and reconnect is explicit (31.518891ms)
+✔ PortWatch: missing data is not balanced; partial windows excluded (4.582042ms)
+✔ PortWatch: complete windows, direction and zero baseline (0.425249ms)
+✔ fundamentals: exact identity and finite metrics (0.430386ms)
+✔ live directory validates number and label (0.860562ms)
+✔ fragmented board response and prompt (0.821334ms)
+✔ only adjacent matching BLE diagnostics fold (0.509363ms)
+✔ timestamped BLE reset bursts fold across blank lines (0.201788ms)
+✔ byte ring wraps, snapshots stay independent and offsets survive (0.558235ms)
+✔ UTF-8 search, overlapping matches and malformed hex (1.640485ms)
+✔ one capture can span USB chunks and page boundaries (0.292232ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 503.426933
+----------------------------------------------------------------------
+Ran 2 tests in 1.055s
+
+OK
+PASS pause/filter, exact binary export, frozen RX, file search, narrow capture and Chromium UI smoke — 26 modes, explicit USB selection, single staged HELP, diagnostic counters, both imports, disconnect, narrow layout. Fake serial only.
